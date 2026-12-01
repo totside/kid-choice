@@ -146,6 +146,24 @@ object Analytics {
 			"round_index" to roundIndex,
 		)
 
+	// ===== 更新檢查 =====
+
+	/** 連線查到有新版（每次實際連線查到才送；用快取判斷的不送）。與 kid-puzzle 同名。 */
+	fun logUpdateAvailable(latestVersion: String, currentVersion: String) =
+		log(
+			"update_available",
+			"latest_version" to latestVersion,
+			"current_version" to currentVersion,
+		)
+
+	/** 在更新提示對話框按下「下載新版」。與 kid-puzzle 同名。 */
+	fun logUpdateDownloadTap(latestVersion: String, currentVersion: String) =
+		log(
+			"update_download_tap",
+			"latest_version" to latestVersion,
+			"current_version" to currentVersion,
+		)
+
 	// ===== 語音引擎 =====
 
 	/**

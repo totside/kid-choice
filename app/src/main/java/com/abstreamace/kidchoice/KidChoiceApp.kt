@@ -1,6 +1,10 @@
 package com.abstreamace.kidchoice
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.os.SystemClock
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Column
@@ -31,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import com.abstreamace.kidchoice.analytics.Analytics
 import com.abstreamace.kidchoice.analytics.OptionSource
+import com.abstreamace.kidchoice.update.UpdateChecker
 import com.abstreamace.kidchoice.zhuyin.ZhuyinChar
 import com.abstreamace.kidchoice.zhuyin.ZhuyinDict
 
@@ -115,6 +120,15 @@ fun KidChoiceApp(
 				zhuyinDict = ZhuyinDict.load(context)
 			}
 			val scope = rememberCoroutineScope()
+
+			// 更新檢查：啟動時查一次（24 小時最多連線一次），有新版就在設定畫面跳提示（24 小時最多一次）
+			val updateChecker = remember { UpdateChecker(context) }
+			var updateInfo by remember { mutableStateOf<UpdateChecker.UpdateInfo?>(null) }
+			LaunchedEffect(Unit) {
+				val info = updateChecker.check() ?: return@LaunchedEffect
+				if (info.fresh) Analytics.logUpdateAvailable(info.latestVersion, info.currentVersion)
+				if (updateChecker.shouldPrompt()) updateInfo = info
+			}
 
 			// 匿名使用數據用的統計（只記數量與方式，不記文字）：
 			// 這組選項最後一次整組填入的來源、是否用過語音輸入，以及選擇畫面的輪次、開始時間、點選次數
@@ -240,8 +254,60 @@ fun KidChoiceApp(
 					}
 				)
 			}
+
+			// 有新版的提示：只在設定畫面（大人在操作）、且沒有其他對話框時顯示
+			val update = updateInfo
+			if (update != null && screen == Screen.SETUP && pendingHintConfirm == null) {
+				UpdateDialog(
+					info = update,
+					onDownload = {
+						Analytics.logUpdateDownloadTap(update.latestVersion, update.currentVersion)
+						updateChecker.markPrompted()
+						updateInfo = null
+						try {
+							context.startActivity(
+								Intent(Intent.ACTION_VIEW, Uri.parse(UpdateChecker.DOWNLOAD_URL))
+									.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+							)
+						} catch (_: ActivityNotFoundException) {
+							Toast.makeText(context, R.string.toast_no_browser, Toast.LENGTH_LONG).show()
+						}
+					},
+					onLater = {
+						updateChecker.markPrompted()
+						updateInfo = null
+					}
+				)
+			}
 		}
 	}
+}
+
+/** 有新版本的提示對話框：「下載新版」用瀏覽器下載 APK，「稍後再說」24 小時內不再跳。 */
+@Composable
+private fun UpdateDialog(
+	info: UpdateChecker.UpdateInfo,
+	onDownload: () -> Unit,
+	onLater: () -> Unit,
+) {
+	val context = LocalContext.current
+	AlertDialog(
+		onDismissRequest = onLater,
+		title = { Text(context.getString(R.string.dialog_update_title)) },
+		text = {
+			Text(context.getString(R.string.dialog_update_message, info.latestVersion, info.currentVersion))
+		},
+		confirmButton = {
+			TextButton(onClick = onDownload) {
+				Text(context.getString(R.string.dialog_update_download))
+			}
+		},
+		dismissButton = {
+			TextButton(onClick = onLater) {
+				Text(context.getString(R.string.dialog_update_later))
+			}
+		}
+	)
 }
 
 /**

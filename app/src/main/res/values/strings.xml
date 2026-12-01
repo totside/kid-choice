@@ -46,6 +46,13 @@
 	<string name="dialog_clear_history_title">清除歷史紀錄</string>
 	<string name="dialog_clear_history_message">確定要清除全部的歷史紀錄嗎？此動作無法復原。</string>
 
+	<!-- 更新提示 -->
+	<string name="dialog_update_title">有新版本囉</string>
+	<string name="dialog_update_message">童行選一選有新版本 %1$s（目前是 %2$s）。\n\n按「下載新版」會用瀏覽器下載安裝檔，下載完成後點開檔案安裝即可，常用選項和歷史紀錄都會保留。</string>
+	<string name="dialog_update_download">下載新版</string>
+	<string name="dialog_update_later">稍後再說</string>
+	<string name="toast_no_browser">找不到可以開啟網址的瀏覽器</string>
+
 	<!-- 共用 -->
 	<string name="btn_delete">刪除</string>
 	<string name="btn_cancel">取消</string>
