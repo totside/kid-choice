@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="app_name">童行選一選</string>
+	<string name="hint_option">輸入第 %1$d 個選項</string>
+	<string name="btn_start">開始選擇</string>
+	<string name="btn_start_loading">語音引擎啟動中…</string>
+	<string name="btn_start_error">語音引擎啟動失敗</string>
+	<string name="btn_add_option">新增選項</string>
+	<string name="btn_remove_option">移除</string>
+	<string name="btn_clear_option">清除文字</string>
+	<string name="btn_voice">語音輸入</string>
+	<string name="label_shuffle">隨機排列</string>
+	<string name="label_add_favorite">加入常用選項</string>
+	<string name="title_setup">準備選項（2～4 個）</string>
+	<string name="toast_need_two">至少要填寫兩個選項喔</string>
+
+	<!-- 首次進入選擇畫面前的操作提示對話框 -->
+	<string name="dialog_choice_hint_title">操作說明</string>
+	<string name="dialog_choice_hint_message">進入選擇畫面後，小朋友點選項就會朗讀。\n\n大人若要重新出題，用一根手指在畫面上向左滑過半個螢幕，就可以回到這裡。</string>
+	<string name="dialog_choice_hint_dont_show">我知道了，不要再顯示</string>
+	<string name="dialog_choice_hint_continue">繼續</string>
+	<string name="voice_unavailable">這台裝置沒有語音辨識功能</string>
+	<string name="voice_listening">請說出這個選項</string>
+	<string name="voice_empty">沒有聽到內容，請再試一次</string>
+
+	<!-- 一口氣唸全部（整段語音、停頓分隔） -->
+	<string name="btn_bulk_voice">一口氣唸全部</string>
+	<string name="hint_bulk_voice">每個選項之間停頓一下，App 會自動分開</string>
+	<string name="voice_bulk_listening">請開始說，選項之間記得停頓</string>
+	<string name="voice_bulk_empty">沒有聽到內容，請再試一次</string>
+	<string name="voice_need_mic_permission">需要麥克風權限才能使用語音輸入</string>
+
+	<!-- 三個分頁標題 -->
+	<string name="tab_manual">手動輸入</string>
+	<string name="tab_favorites">常用選項</string>
+	<string name="tab_history">歷史紀錄</string>
+
+	<!-- 常用選項 -->
+	<string name="empty_favorites">還沒有常用選項。\n在「手動輸入」填好選項後，勾選「同時加入常用選項」並開始選擇即可收藏。</string>
+	<string name="dialog_delete_favorite_title">刪除常用選項</string>
+	<string name="dialog_delete_favorite_message">確定要刪除這組常用選項嗎？\n\n%1$s</string>
+
+	<!-- 歷史紀錄 -->
+	<string name="empty_history">還沒有歷史紀錄。\n按下「開始選擇」後，使用過的選項會記錄在這裡。</string>
+	<string name="btn_clear_history">清除歷史紀錄</string>
+	<string name="dialog_clear_history_title">清除歷史紀錄</string>
+	<string name="dialog_clear_history_message">確定要清除全部的歷史紀錄嗎？此動作無法復原。</string>
+
+	<!-- 共用 -->
+	<string name="btn_delete">刪除</string>
+	<string name="btn_cancel">取消</string>
+	<string name="btn_clear">清除</string>
+</resources>

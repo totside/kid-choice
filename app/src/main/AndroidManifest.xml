@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:tools="http://schemas.android.com/tools">
+
+	<!-- 語音輸入需要錄音權限；查詢語音辨識服務 -->
+	<uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+	<!-- 匿名使用數據（Firebase Analytics）上傳用；SDK 依網路狀態決定何時補傳離線暫存的事件 -->
+	<uses-permission android:name="android.permission.INTERNET" />
+	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+	<!-- 不使用廣告 ID 與廣告歸因：移除 play-services-measurement 合併進來的相關權限 -->
+	<uses-permission
+		android:name="com.google.android.gms.permission.AD_ID"
+		tools:node="remove" />
+	<uses-permission
+		android:name="android.permission.ACCESS_ADSERVICES_AD_ID"
+		tools:node="remove" />
+	<uses-permission
+		android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
+		tools:node="remove" />
+	<uses-permission
+		android:name="com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE"
+		tools:node="remove" />
+
+	<queries>
+		<intent>
+			<action android:name="android.speech.RecognitionService" />
+		</intent>
+	</queries>
+
+	<application
+		android:name=".KidChoiceApplication"
+		android:allowBackup="true"
+		android:icon="@mipmap/ic_launcher"
+		android:label="@string/app_name"
+		android:roundIcon="@mipmap/ic_launcher_round"
+		android:supportsRtl="false"
+		android:theme="@style/Theme.KidChoice">
+
+		<!--
+			匿名使用數據的隱私設定（見 README「隱私」）：
+			不收廣告 ID（AAID）與 Android ID（SSAID），識別只用 Firebase 隨機產生、存在本機的 App Instance ID；
+			關閉廣告個人化，廣告相關的同意狀態一律預設拒絕。
+			不自動記錄 screen_view（只有一個 Activity，畫面由 Analytics.kt 手動記錄）。
+		-->
+		<meta-data
+			android:name="google_analytics_adid_collection_enabled"
+			android:value="false" />
+		<meta-data
+			android:name="google_analytics_ssaid_collection_enabled"
+			android:value="false" />
+		<meta-data
+			android:name="google_analytics_default_allow_ad_personalization_signals"
+			android:value="false" />
+		<meta-data
+			android:name="google_analytics_default_allow_ad_storage"
+			android:value="false" />
+		<meta-data
+			android:name="google_analytics_default_allow_ad_user_data"
+			android:value="false" />
+		<meta-data
+			android:name="google_analytics_automatic_screen_reporting_enabled"
+			android:value="false" />
+
+		<activity
+			android:name=".MainActivity"
+			android:exported="true"
+			android:configChanges="orientation|screenSize|keyboardHidden"
+			android:windowSoftInputMode="adjustResize"
+			android:theme="@style/Theme.KidChoice">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity>
+	</application>
+
+</manifest>

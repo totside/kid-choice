@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "369520887416",
+    "project_id": "kid-puzzle-f0f39",
+    "storage_bucket": "kid-puzzle-f0f39.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:369520887416:android:bab33d5338a787a2160f8d",
+        "android_client_info": {
+          "package_name": "com.abstreamace.kidchoice"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyARvUKIpgovT0ZPj_5T557x_QjY53IlR7A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:369520887416:android:b9ebf99d3c9858d1160f8d",
+        "android_client_info": {
+          "package_name": "com.abstreamace.kidpuzzle"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyARvUKIpgovT0ZPj_5T557x_QjY53IlR7A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,21 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+/app/build
+
+# 發布簽章：金鑰與密碼絕不進 git（金鑰放在 repo 之外，見 app/build.gradle.kts）
+key.properties
+*.jks
+*.keystore
+
+# 個人檔案
+CLAUDE.md
+.claude/
+docs/

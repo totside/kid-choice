@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- 深色系統時的主題（僅影響設定畫面與啟動底色；選擇畫面由 Compose 固定淺色） -->
+	<style name="Theme.KidChoice" parent="android:Theme.Material.NoActionBar">
+		<item name="android:statusBarColor">@android:color/transparent</item>
+		<item name="android:navigationBarColor">@android:color/transparent</item>
+		<item name="android:windowBackground">@android:color/black</item>
+	</style>
+</resources>

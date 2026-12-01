@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+	<!--
+		基底淺色主題（values-night/ 會覆寫為深色）。
+		系統列設為透明，搭配 edge-to-edge，實際背景由 Compose 內容透出，
+		系統列圖示顏色於執行期以 WindowInsetsControllerCompat 動態控制。
+	-->
+	<style name="Theme.KidChoice" parent="android:Theme.Material.Light.NoActionBar">
+		<item name="android:statusBarColor">@android:color/transparent</item>
+		<item name="android:navigationBarColor">@android:color/transparent</item>
+		<item name="android:windowBackground">@color/white</item>
+	</style>
+</resources>

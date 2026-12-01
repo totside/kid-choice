@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- 由 tools/icon/make_icon.py 產生（取自原圖四角的背景色） -->
+	<color name="ic_launcher_background">#FF8253CA</color>
+</resources>
