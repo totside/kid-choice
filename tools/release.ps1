@@ -10,7 +10,9 @@ param(
 	[switch]$DryRun
 )
 
-$ErrorActionPreference = "Stop"
+# 不設成 Stop：Windows PowerShell 5.1 裡，外部程式（git、gradle、flutter）只要寫了任何 stderr（即使是警告或 2>$null），
+# 在 Stop 模式下都會變成致命錯誤。外部程式一律以 $LASTEXITCODE 判斷成敗，PowerShell 指令另外加 -ErrorAction Stop。
+$ErrorActionPreference = "Continue"
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
 # 正式金鑰憑證的 SHA-256 指紋（與 README 相同）；簽章不符就中止，避免發布了別把金鑰簽的 APK
@@ -40,8 +42,9 @@ $tag = "v$version"
 git fetch --tags --quiet 2>$null
 if (git tag --list $tag) { Fail "tag $tag 已經存在，請先修改 versionName" }
 
-$prevTag = git describe --tags --abbrev=0 --match "v*" 2>$null
-if ($LASTEXITCODE -eq 0 -and $prevTag) {
+# 上一個版本 tag（依版本號排序取最大）；沒有任何 tag（第一次發布）時是空的
+$prevTag = git tag --list "v*" --sort=-v:refname | Select-Object -First 1
+if ($prevTag) {
 	$prevGradle = git show "${prevTag}:app/build.gradle.kts"
 	if (($prevGradle -join "`n") -match 'versionCode\s*=\s*(\d+)') {
 		$prevCode = [int]$Matches[1]
@@ -66,10 +69,10 @@ if ($digest -ne $ExpectedCert) { Fail "簽章憑證不符：$digest（預期 $Ex
 Write-Host "✓ 簽章正確"
 
 $outDir = "build/release"
-New-Item -ItemType Directory -Force $outDir | Out-Null
+New-Item -ItemType Directory -Force $outDir -ErrorAction Stop | Out-Null
 # 檔名固定（不含版本號）：GitHub 的 releases/latest/download/<檔名> 永遠指向最新版，官網的下載按鈕不必隨版本更新
 $outApk = Join-Path $outDir "$AppFileName.apk"
-Copy-Item $apk $outApk -Force
+Copy-Item $apk $outApk -Force -ErrorAction Stop
 $apkHash = (Get-FileHash $outApk -Algorithm SHA256).Hash.ToLower()
 $sizeMB = [math]::Round((Get-Item $outApk).Length / 1MB, 1)
 Write-Host "✓ $outApk（$sizeMB MB，SHA-256 $apkHash）"
@@ -94,7 +97,8 @@ $notes = @"
 注音資料引用自教育部《重編國語辭典修訂本》與 [zhuyin](https://github.com/taiwan-tts/zhuyin) 專案；第三方元件的授權見 [README](https://github.com/totside/kid-choice#授權)。
 "@
 $notesFile = Join-Path $outDir "notes-$version.md"
-$notes | Out-File $notesFile -Encoding utf8
+# 不用 Out-File -Encoding utf8：Windows PowerShell 5.1 一定會加 BOM，GitHub 會因此認不出第一行的標題
+[System.IO.File]::WriteAllText((Join-Path (Get-Location) $notesFile), $notes, (New-Object System.Text.UTF8Encoding $false))
 
 if ($DryRun) {
 	Write-Host "（DryRun：不打 tag、不推送、不建立 Release。發布說明在 $notesFile）"
