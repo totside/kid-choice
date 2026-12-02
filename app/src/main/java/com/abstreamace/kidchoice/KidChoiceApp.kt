@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import com.abstreamace.kidchoice.analytics.Analytics
+import com.abstreamace.kidchoice.analytics.ExitReporter
 import com.abstreamace.kidchoice.analytics.OptionSource
 import com.abstreamace.kidchoice.update.UpdateChecker
 import com.abstreamace.kidchoice.zhuyin.ZhuyinChar
@@ -83,14 +84,14 @@ fun KidChoiceApp(
 		onScreenChange(screen, systemDark)
 	}
 
-	// 匿名使用數據：畫面切換
+	// 匿名使用數據：畫面切換（也記給閃退回報，知道當時在哪個畫面）
 	LaunchedEffect(screen) {
-		Analytics.logScreenView(
-			when (screen) {
-				Screen.SETUP -> "setup"
-				Screen.CHOICE -> "choice"
-			}
-		)
+		val name = when (screen) {
+			Screen.SETUP -> "setup"
+			Screen.CHOICE -> "choice"
+		}
+		ExitReporter.setScreen(name)
+		Analytics.logScreenView(name)
 	}
 
 	val colorScheme = when (screen) {

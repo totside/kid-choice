@@ -42,8 +42,8 @@ android {
 		minSdk = 24
 		targetSdk = 37
 		// 每次發布都要遞增 versionCode（否則已安裝的使用者無法更新）；發布流程見 tools/release.ps1
-		versionCode = 2
-		versionName = "1.0.1"
+		versionCode = 3
+		versionName = "1.0.2"
 
 		ndk {
 			// fork 的 sherpa .so 目前只 build 了 arm64-v8a。

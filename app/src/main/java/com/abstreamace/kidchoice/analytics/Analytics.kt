@@ -164,6 +164,46 @@ object Analytics {
 			"current_version" to currentVersion,
 		)
 
+	// ===== 閃退 =====
+
+	/**
+	 * 上一次不正常結束（下次啟動時由 [ExitReporter] 送出）。只送原因代碼、狀態與例外類別，
+	 * **不送例外訊息與完整堆疊**。
+	 *
+	 * @param reason `crash`／`crash_native`／`anr`／`low_memory`／`excessive_resource`／`init_failure`／`signaled`
+	 * @param status 原生崩潰或被訊號終止時是訊號編號（11 = SIGSEGV、6 = SIGABRT、9 = SIGKILL）
+	 * @param importance 結束時的前景程度：`foreground`／`visible`／`background`
+	 * @param screen 當時的畫面：`setup`／`choice`
+	 * @param engine 當時的語音引擎狀態：啟動階段、`ready`、`error`
+	 * @param synthActive 當時正在合成的數量
+	 * @param crashType Java 例外類別（有 cause 時為「外層>根源」）
+	 * @param crashSite 例外發生位置「類別.方法:行號」
+	 */
+	fun logAppExit(
+		reason: String,
+		status: Int? = null,
+		importance: String? = null,
+		pssMb: Long? = null,
+		rssMb: Long? = null,
+		screen: String? = null,
+		engine: String? = null,
+		synthActive: Int? = null,
+		crashType: String? = null,
+		crashSite: String? = null,
+	) = log(
+		"app_exit",
+		"exit_reason" to reason,
+		"exit_status" to status,
+		"exit_importance" to importance,
+		"exit_pss_mb" to pssMb,
+		"exit_rss_mb" to rssMb,
+		"exit_screen" to screen,
+		"exit_engine" to engine,
+		"exit_synth" to synthActive,
+		"crash_type" to crashType,
+		"crash_site" to crashSite,
+	)
+
 	// ===== 語音引擎 =====
 
 	/**

@@ -21,6 +21,8 @@ import kotlinx.coroutines.launch
 class TtsCache(
 	private val engine: TtsEngine,
 	private val scope: CoroutineScope,
+	/** 正在合成的數量有變動時通知（給閃退回報記錄當時狀態用）。 */
+	private val onInFlightChanged: (Int) -> Unit = {},
 	/** 每次實際合成完成後回報效能數據（給匿名使用數據用，不含文字內容）。 */
 	private val onSynthesized: (SynthStats) -> Unit = {},
 ) {
@@ -48,6 +50,7 @@ class TtsCache(
 	/** 合成並量測時間；統計回報失敗不影響合成結果。 */
 	private fun synthesizeTimed(text: String): SynthResult? {
 		val parallel = inFlight.incrementAndGet()
+		notifyInFlight(parallel)
 		val startedAt = SystemClock.elapsedRealtime()
 		try {
 			val result = engine.synthesize(text)
@@ -66,7 +69,14 @@ class TtsCache(
 			}
 			return result
 		} finally {
-			inFlight.decrementAndGet()
+			notifyInFlight(inFlight.decrementAndGet())
+		}
+	}
+
+	private fun notifyInFlight(count: Int) {
+		try {
+			onInFlightChanged(count)
+		} catch (_: Exception) {
 		}
 	}
 

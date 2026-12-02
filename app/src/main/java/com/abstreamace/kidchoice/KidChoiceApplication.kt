@@ -3,6 +3,7 @@ package com.abstreamace.kidchoice
 import android.app.Application
 import android.os.SystemClock
 import com.abstreamace.kidchoice.analytics.Analytics
+import com.abstreamace.kidchoice.analytics.ExitReporter
 import com.abstreamace.kidchoice.tts.ModelManager
 import com.abstreamace.kidchoice.tts.TtsCache
 import com.abstreamace.kidchoice.tts.TtsEngine
@@ -41,10 +42,13 @@ class KidChoiceApplication : Application() {
 	override fun onCreate() {
 		super.onCreate()
 		Analytics.init(this)
+		ExitReporter.install(this)
+		appScope.launch(Dispatchers.IO) { ExitReporter.reportPrevious(this@KidChoiceApplication) }
 		val startedAt = SystemClock.elapsedRealtime()
 		appScope.launch {
 			// 目前進行到的階段，失敗時回報（只送階段與例外類別，不送訊息）
 			var stage = "model_copy"
+			ExitReporter.setEngine(stage)
 			try {
 				val modelManager = ModelManager(this@KidChoiceApplication)
 				val modelCopied = withContext(Dispatchers.IO) {
@@ -53,11 +57,13 @@ class KidChoiceApplication : Application() {
 					!wasReady
 				}
 				stage = "zhuyin_load"
+				ExitReporter.setEngine(stage)
 				val dict = ZhuyinDict.load(this@KidChoiceApplication)
 				stage = "engine_init"
+				ExitReporter.setEngine(stage)
 				val engine = withContext(Dispatchers.Default) { TtsEngine(modelManager, dict) }
 				ttsEngine = engine
-				cache = TtsCache(engine, appScope) { stats ->
+				cache = TtsCache(engine, appScope, ExitReporter::setSynthActive) { stats ->
 					Analytics.logTtsSynthesis(
 						synthMs = stats.synthMs,
 						audioMs = stats.audioMs,
@@ -67,9 +73,11 @@ class KidChoiceApplication : Application() {
 					)
 				}
 				_engineState.value = EngineState.Ready
+				ExitReporter.setEngine("ready")
 				Analytics.logTtsEngineReady(SystemClock.elapsedRealtime() - startedAt, modelCopied)
 			} catch (e: Exception) {
 				_engineState.value = EngineState.Error(e.message ?: "初始化失敗")
+				ExitReporter.setEngine("error")
 				Analytics.logTtsEngineError(stage, e)
 			}
 		}
