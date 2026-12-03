@@ -1,38 +1,44 @@
 <template>
-	<div
-		ref="modalEl"
-		class="modal fade"
-		tabindex="-1"
-		data-bs-backdrop="static"
-		data-bs-keyboard="false"
-	>
-		<div class="modal-dialog modal-dialog-centered">
-			<div class="modal-content">
-				<div class="modal-header">
-					<h5 class="modal-title">操作說明</h5>
-				</div>
-				<div class="modal-body">
-					<p>進入選擇畫面後，小朋友點選項就會朗讀。</p>
-					<p>大人若要重新出題，用一根手指在畫面上<strong>向左滑過半個螢幕</strong>，就可以回到這裡。</p>
-					<p v-if="isIos" class="small text-body-secondary">
-						iPhone 建議先用 Safari 的「分享 → 加入主畫面」，從主畫面開啟才能全螢幕顯示。
-					</p>
-					<div class="form-check mt-3 mb-0">
-						<input
-							id="hint-dont-show"
-							v-model="dontShowAgain"
-							class="form-check-input"
-							type="checkbox"
-						>
-						<label class="form-check-label" for="hint-dont-show">我知道了，不要再顯示</label>
+	<!--
+		搬到 body 底下：#app 是 position: fixed（自成一個疊層），留在 #app 裡的話，
+		Bootstrap 加在 body 的背景板會整個蓋在對話框上面（2026-12-03 使用者回報）
+	-->
+	<Teleport to="body">
+		<div
+			ref="modalEl"
+			class="modal fade"
+			tabindex="-1"
+			data-bs-backdrop="static"
+			data-bs-keyboard="false"
+		>
+			<div class="modal-dialog modal-dialog-centered">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h5 class="modal-title">操作說明</h5>
 					</div>
-				</div>
-				<div class="modal-footer">
-					<button type="button" class="btn btn-primary" @click="onContinue">繼續</button>
+					<div class="modal-body">
+						<p>進入選擇畫面後，小朋友點選項就會朗讀。</p>
+						<p>大人若要重新出題，用一根手指在畫面上<strong>向左滑過半個螢幕</strong>，就可以回到這裡。</p>
+						<p v-if="isIos" class="small text-body-secondary">
+							iPhone 建議先用 Safari 的「分享 → 加入主畫面」，從主畫面開啟才能全螢幕顯示。
+						</p>
+						<div class="form-check mt-3 mb-0">
+							<input
+								id="hint-dont-show"
+								v-model="dontShowAgain"
+								class="form-check-input"
+								type="checkbox"
+							>
+							<label class="form-check-label" for="hint-dont-show">我知道了，不要再顯示</label>
+						</div>
+					</div>
+					<div class="modal-footer">
+						<button type="button" class="btn btn-primary" @click="onContinue">繼續</button>
+					</div>
 				</div>
 			</div>
 		</div>
-	</div>
+	</Teleport>
 </template>
 
 <script setup lang="ts">
