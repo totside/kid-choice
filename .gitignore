@@ -1,4 +1,9 @@
 *.iml
+
+# 網頁版（web/）：相依套件、建置產物、由 tools/web_font.py 產生的字型切片
+/web/node_modules
+/web/dist
+/web/generated
 .gradle
 /local.properties
 /.idea
