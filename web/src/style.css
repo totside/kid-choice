@@ -6,11 +6,12 @@ html {
 html, body {
 	height: 100%;
 	overflow: hidden;
-}
-
-body {
 	background-color: var(--bs-body-bg);
-	/* 不要讓整頁被拉動（iOS 的橡皮筋效果） */
+	/*
+	 * 停用 iOS 的橡皮筋效果（拉到頂或底時整頁彈開、露出後面 manifest 的紫色背景）。
+	 * 要設在 html 上才有效（最外層的捲動容器是 html，只設 body 不夠；2026-12-03 使用者在 iPhone 實測）。
+	 * 底色也設成跟畫面相同，萬一還是拉得動也不會露出紫色。
+	 */
 	overscroll-behavior: none;
 }
 
@@ -113,6 +114,11 @@ body {
 .nav-tabs .nav-link.active {
 	color: var(--kc-primary);
 	font-weight: 600;
+}
+
+/* 可捲動的區塊捲到底時不彈開，也不把捲動傳給外層（iOS 的橡皮筋效果） */
+.tab-body {
+	overscroll-behavior: none;
 }
 
 /* 至少 44px 的觸控目標 */
