@@ -51,8 +51,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # 楷體字型切片（tools/web_font.py）：輸出 web/generated/font/，不進 git，每次建置時產生
+      # setup-uv 沒有 v10 這種主版本的浮動 tag，要寫完整版本
       - name: Setup uv
-        uses: astral-sh/setup-uv@v10
+        uses: astral-sh/setup-uv@v10.4.1
 
       - name: Build font chunks
         run: pnpm font
