@@ -1,0 +1,111 @@
+html {
+	/* 禁止整頁的二指縮放與雙擊縮放（iOS 不理會 viewport 的 user-scalable=no） */
+	touch-action: pan-x pan-y;
+}
+
+html, body, #app {
+	height: 100%;
+}
+
+body {
+	background-color: var(--bs-body-bg);
+	/* 不要讓整頁被拉動（iOS 的橡皮筋效果） */
+	overscroll-behavior: none;
+}
+
+/*
+ * 主色與 Android 版的 Theme.kt 一致：淺色 #1976D2（白字）、深色 #90CAF9（深藍字 #0D2A4A）。
+ * （App 圖示的紫色 #8253CA 只用在 manifest 的背景色與 theme-color。）
+ */
+[data-bs-theme] {
+	--kc-primary: #1976d2;
+	--kc-primary-rgb: 25, 118, 210;
+	--kc-on-primary: #fff;
+	--kc-primary-hover: #1565c0;
+	--kc-primary-active: #0d47a1;
+}
+
+[data-bs-theme="dark"] {
+	--kc-primary: #90caf9;
+	--kc-primary-rgb: 144, 202, 249;
+	--kc-on-primary: #0d2a4a;
+	--kc-primary-hover: #a6d4fa;
+	--kc-primary-active: #bbdefb;
+}
+
+[data-bs-theme] {
+	--bs-primary: var(--kc-primary);
+	--bs-primary-rgb: var(--kc-primary-rgb);
+	--bs-link-color: var(--kc-primary);
+	--bs-link-color-rgb: var(--kc-primary-rgb);
+	--bs-link-hover-color: var(--kc-primary-hover);
+	--bs-focus-ring-color: rgba(var(--kc-primary-rgb), 0.25);
+}
+
+.btn-primary {
+	--bs-btn-color: var(--kc-on-primary);
+	--bs-btn-bg: var(--kc-primary);
+	--bs-btn-border-color: var(--kc-primary);
+	--bs-btn-hover-color: var(--kc-on-primary);
+	--bs-btn-hover-bg: var(--kc-primary-hover);
+	--bs-btn-hover-border-color: var(--kc-primary-hover);
+	--bs-btn-active-color: var(--kc-on-primary);
+	--bs-btn-active-bg: var(--kc-primary-active);
+	--bs-btn-active-border-color: var(--kc-primary-active);
+	--bs-btn-disabled-color: var(--kc-on-primary);
+	--bs-btn-disabled-bg: var(--kc-primary);
+	--bs-btn-disabled-border-color: var(--kc-primary);
+	--bs-btn-focus-shadow-rgb: var(--kc-primary-rgb);
+}
+
+.btn-outline-primary {
+	--bs-btn-color: var(--kc-primary);
+	--bs-btn-border-color: var(--kc-primary);
+	--bs-btn-hover-color: var(--kc-on-primary);
+	--bs-btn-hover-bg: var(--kc-primary);
+	--bs-btn-hover-border-color: var(--kc-primary);
+	--bs-btn-active-color: var(--kc-on-primary);
+	--bs-btn-active-bg: var(--kc-primary);
+	--bs-btn-active-border-color: var(--kc-primary);
+	--bs-btn-focus-shadow-rgb: var(--kc-primary-rgb);
+}
+
+/* Bootstrap 的 text-bg-primary 用編譯時決定的白字，深色主題的淺藍底要改成深藍字 */
+.text-bg-primary {
+	color: var(--kc-on-primary) !important;
+	background-color: var(--kc-primary) !important;
+}
+
+.form-control:focus,
+.form-check-input:focus {
+	border-color: rgba(var(--kc-primary-rgb), 0.6);
+	box-shadow: 0 0 0 0.25rem rgba(var(--kc-primary-rgb), 0.25);
+}
+
+.form-check-input:checked {
+	background-color: var(--kc-primary);
+	border-color: var(--kc-primary);
+}
+
+/* 深色主題的勾勾要用深色（背景是淺藍） */
+[data-bs-theme="dark"] .form-check-input:checked[type="checkbox"] {
+	--bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%230d2a4a' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+}
+
+.nav-tabs .nav-link {
+	color: var(--bs-body-color);
+}
+
+.nav-tabs .nav-link.active {
+	color: var(--kc-primary);
+	font-weight: 600;
+}
+
+/* 至少 44px 的觸控目標 */
+.btn-icon {
+	min-width: 44px;
+	min-height: 44px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}

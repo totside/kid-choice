@@ -1,0 +1,7 @@
+allowBuilds:
+  # onnxruntime-web 的相依；postinstall 不需要執行
+  protobufjs: false
+  unrs-resolver: false
+peerDependencyRules:
+  allowAny:
+    - eslint

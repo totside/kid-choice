@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-TW">
+	<head>
+		<meta charset="UTF-8" />
+		<!-- 禁止二指縮放 -->
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+		<!--
+			設定畫面跟隨系統深淺色、選擇畫面固定淺色（與 Android 版相同）。
+			宣告頁面自己支援深淺兩種配色，瀏覽器就不會再自動轉換（Chrome 的 Auto Dark Mode 等）。
+		-->
+		<meta name="color-scheme" content="light dark" />
+		<meta name="theme-color" content="#8253CA" />
+		<meta name="description" content="給語言障礙小朋友用的選擇輔助工具：大人輸入選項，小朋友點選後朗讀，字旁標注音。" />
+		<link rel="icon" type="image/png" href="icon-192.png" />
+		<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+		<!-- use-credentials：經過 tunnel-gateway 時要帶 cookie，否則 manifest 會被擋在登入頁 -->
+		<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
+		<!-- 加到主畫面後以全螢幕開啟（iPhone 沒有 Fullscreen API，只能靠這個隱藏網址列） -->
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-title" content="童行選一選" />
+		<!-- 選擇畫面的楷體（tools/web_font.py 切成多份，只下載用到的字） -->
+		<link rel="stylesheet" href="font/kai.css" />
+		<script>
+			// 在畫面出來前套用系統深淺色，避免閃一下
+			document.documentElement.dataset.bsTheme =
+				matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+		</script>
+	</head>
+	<body>
+		<div id="app"></div>
+	</body>
+</html>

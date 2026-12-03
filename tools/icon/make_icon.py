@@ -10,9 +10,12 @@
    - mipmap-*/ic_launcher_monochrome.png：主題圖示用的單色剪影（主體，勾勾鏤空）
    - values/ic_launcher_background.xml：背景色
    - mipmap-*/ic_launcher.png、ic_launcher_round.png：Android 7 以下用的完整圖示（48dp，圓角方形／圓形）
+   - web/public/icon-*.png、apple-touch-icon.png：網頁版（PWA）的圖示，見檔案最後
 用法（專案根目錄）：uv run --no-project --with pillow --with numpy --with scipy python tools/icon/make_icon.py
+只產生網頁版圖示（不動 Android 的檔案）：在指令最後加上 --web-only
 """
 
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -96,6 +99,21 @@ def masked(im, shape):
 	out.putalpha(m)
 	return out
 
+
+WEB_ONLY = "--web-only" in sys.argv
+
+# 網頁版（PWA）圖示：
+# - icon-192／512.png：整張方形、背景色鋪滿（manifest 標成 any maskable；主體在 61% 的圓內，
+#   比 maskable 要求的 80% 安全圓還小，各種遮罩都裁不到）
+# - apple-touch-icon.png（180px）：iOS 會自己加圓角，所以也是整張方形
+WEB = ROOT / "web/public"
+WEB.mkdir(parents=True, exist_ok=True)
+for size in (192, 512):
+	full.resize((size, size), Image.LANCZOS).convert("RGB").save(WEB / f"icon-{size}.png", optimize=True)
+full.resize((180, 180), Image.LANCZOS).convert("RGB").save(WEB / "apple-touch-icon.png", optimize=True)
+print("網頁版圖示：web/public/icon-192.png、icon-512.png、apple-touch-icon.png")
+if WEB_ONLY:
+	sys.exit(0)
 
 for name, f in DENSITIES.items():
 	d = RES / f"mipmap-{name}"

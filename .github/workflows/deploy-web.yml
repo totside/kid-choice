@@ -1,0 +1,78 @@
+# 建置網頁版（web/）並部署到 GitHub Pages
+# 部署網址：https://totside.github.io/kid-choice/
+# Android 版不走 CI（本機執行 tools/release.ps1），這個 workflow 只處理網頁版。
+name: Deploy Web to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    # 只有影響網頁版的變更才部署
+    paths:
+      - "web/**"
+      - "tools/web_font.py"
+      - "app/src/main/res/font/kai_merged.ttf"
+      - "app/src/main/assets/taiwan-tts/**"
+      - ".github/workflows/deploy-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # pnpm 版本取自 web/package.json 的 packageManager
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # 楷體字型切片（tools/web_font.py）：輸出 web/generated/font/，不進 git，每次建置時產生
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10
+
+      - name: Build font chunks
+        run: pnpm font
+
+      # 型別檢查 → Rsbuild 建置 → 注入 Service Worker 的預先快取清單
+      - name: Build
+        run: pnpm build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

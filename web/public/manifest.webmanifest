@@ -1,0 +1,16 @@
+{
+	"name": "童行選一選",
+	"short_name": "童行選一選",
+	"description": "給語言障礙小朋友用的選擇輔助工具：大人輸入選項，小朋友點選後朗讀，字旁標注音。",
+	"lang": "zh-TW",
+	"id": "./",
+	"start_url": "./",
+	"scope": "./",
+	"display": "standalone",
+	"background_color": "#8253CA",
+	"theme_color": "#8253CA",
+	"icons": [
+		{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+		{ "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+	]
+}

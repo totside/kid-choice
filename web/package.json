@@ -1,0 +1,42 @@
+{
+  "author": {
+    "name": "Mu-Tsun Tsai",
+    "email": "don.m.t.tsai@gmail.com"
+  },
+  "name": "kid-choice-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "童行選一選網頁版（PWA）",
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "build": "pnpm typecheck && rsbuild build && node scripts/inject-sw.mjs",
+    "dev": "rsbuild dev",
+    "font": "uv run --no-project --with fonttools --with brotli python ../tools/web_font.py",
+    "lint": "eslint .",
+    "preview": "rsbuild preview",
+    "typecheck": "vue-tsc --noEmit && tsc -p tsconfig.sw.json"
+  },
+  "dependencies": {
+    "@taiwan-tts/zhuyin": "https://github.com/taiwan-tts/zhuyin/releases/download/v0.3.0/taiwan-tts-zhuyin-0.3.0.tgz",
+    "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.1",
+    "onnxruntime-web": "1.23.2",
+    "vue": "^3.5.46",
+    "workbox-core": "^7.4.1",
+    "workbox-expiration": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1",
+    "workbox-strategies": "^7.4.1"
+  },
+  "devDependencies": {
+    "@mutsuntsai/eslint": "^1.6.0",
+    "@rsbuild/core": "^2.3.5",
+    "@rsbuild/plugin-vue": "^2.0.1",
+    "@types/bootstrap": "^5.2.11",
+    "eslint": "^10.15.0",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.3.14",
+    "workbox-build": "^7.4.1"
+  }
+}
