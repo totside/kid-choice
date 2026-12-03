@@ -258,10 +258,6 @@
 		margin: 0 auto;
 	}
 
-	.update-bar {
-		padding-top: calc(0.5rem + env(safe-area-inset-top));
-	}
-
 	.tab-body {
 		flex: 1 1 auto;
 		overflow-y: auto;

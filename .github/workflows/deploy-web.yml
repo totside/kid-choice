@@ -52,8 +52,11 @@ jobs:
 
       # 楷體字型切片（tools/web_font.py）：輸出 web/generated/font/，不進 git，每次建置時產生
       # setup-uv 沒有 v10 這種主版本的浮動 tag，要寫完整版本
+      # 不開快取：repo 沒有 Python 的依賴檔（uv.lock 等）可以當快取的鍵，字型腳本也只用到 fonttools
       - name: Setup uv
         uses: astral-sh/setup-uv@v10.4.1
+        with:
+          enable-cache: false
 
       - name: Build font chunks
         run: pnpm font

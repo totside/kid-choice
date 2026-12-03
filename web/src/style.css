@@ -3,14 +3,28 @@ html {
 	touch-action: pan-x pan-y;
 }
 
-html, body, #app {
+html, body {
 	height: 100%;
+	overflow: hidden;
 }
 
 body {
 	background-color: var(--bs-body-bg);
 	/* 不要讓整頁被拉動（iOS 的橡皮筋效果） */
 	overscroll-behavior: none;
+}
+
+/*
+ * App 根元素直接貼齊可見範圍，不靠 height: 100% 或 vh 計算：
+ * iOS 從主畫面開啟（standalone）時，這些高度有時會把狀態列也算進去，整頁多出一點點而出現垂直捲軸
+ * （2026-12-03 使用者在 iPhone 實測）。捲動只發生在各分頁的內容區（.tab-body）裡。
+ * 瀏海、圓角與狀態列的空間由 safe-area 內距處理。
+ */
+#app {
+	position: fixed;
+	inset: 0;
+	overflow: hidden;
+	padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
 /*

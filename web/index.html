@@ -17,6 +17,8 @@
 		<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials" />
 		<!-- 加到主畫面後以全螢幕開啟（iPhone 沒有 Fullscreen API，只能靠這個隱藏網址列） -->
 		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<!-- 狀態列不疊在內容上（black-translucent 會疊上去，淺色畫面時白字的狀態列會看不清楚） -->
+		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 		<meta name="mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-title" content="童行選一選" />
 		<!-- 選擇畫面的楷體（tools/web_font.py 切成多份，只下載用到的字） -->
