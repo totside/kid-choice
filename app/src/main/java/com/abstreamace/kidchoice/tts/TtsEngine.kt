@@ -38,6 +38,14 @@ class TtsEngine(
 	}
 
 	private val tts: OfflineTts
+
+	/**
+	 * 目前的播放 track。播放在背景執行緒，[stop] 可能從主執行緒或另一次點擊的執行緒呼叫，
+	 * 所以建立／替換／釋放都要在 [trackLock] 內；耗時的 write 在鎖外，才能被新的點擊打斷。
+	 * 被別的執行緒 release 掉的 track 再 play/write 會丟 IllegalStateException，一律接住。
+	 */
+	private val trackLock = Any()
+	@Volatile
 	private var audioTrack: AudioTrack? = null
 
 	private val phonemizer = ZhuyinPhonemizer(
@@ -95,11 +103,7 @@ class TtsEngine(
 	fun speakDirect(text: String, speed: Float = DEFAULT_SPEED) {
 		val (tokenIds, toneIds) = textToTokens(text) ?: return
 
-		stop()
-		val rate = tts.sampleRate()
-		val track = buildTrack(rate)
-		audioTrack = track
-		track.play()
+		val track = startTrack(tts.sampleRate()) ?: return
 
 		// callback：native 每產生一段波形就回吐播放。WRITE_BLOCKING 自然反壓。
 		// 刻意用顯式 Function1 匿名物件、回傳裝箱 Int（非 lambda）：sherpa JNI 用反射找
@@ -107,17 +111,18 @@ class TtsEngine(
 		val callback = object : Function1<FloatArray, Int> {
 			override fun invoke(samples: FloatArray): Int {
 				if (audioTrack !== track) return 0
-				track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
-				return 1
+				return try {
+					track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
+					1
+				} catch (_: IllegalStateException) {
+					0
+				}
 			}
 		}
 
 		val config = GenerationConfig(sid = 0, speed = speed)
 		tts.generateFromTokens(tokens = tokenIds, tones = toneIds, config = config, callback = callback)
-
-		if (audioTrack === track) {
-			track.stop()
-		}
+		finishTrack(track)
 	}
 
 	/**
@@ -134,13 +139,38 @@ class TtsEngine(
 
 	/** 直接播放已知樣本（快取命中路徑）：一次性寫入整段，不需要串流。 */
 	fun playSamples(samples: FloatArray, sampleRate: Int) {
-		stop()
-		val track = buildTrack(sampleRate)
-		audioTrack = track
-		track.play()
-		track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
-		if (audioTrack === track) {
-			track.stop()
+		val track = startTrack(sampleRate) ?: return
+		try {
+			track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
+		} catch (_: IllegalStateException) {
+			// 播放途中被新的點擊打斷並釋放
+		}
+		finishTrack(track)
+	}
+
+	/** 停掉舊的、建立並開始新的 track；建立失敗（音訊資源不足等）回 null，不朗讀但不閃退。 */
+	private fun startTrack(rate: Int): AudioTrack? = synchronized(trackLock) {
+		stopLocked()
+		try {
+			buildTrack(rate).also {
+				audioTrack = it
+				it.play()
+			}
+		} catch (_: Exception) {
+			stopLocked()
+			null
+		}
+	}
+
+	/** 正常寫完：仍是目前的 track 才 stop（串流模式的 stop 會把緩衝播完）；留待下次 [stop] 釋放。 */
+	private fun finishTrack(track: AudioTrack) {
+		synchronized(trackLock) {
+			if (audioTrack === track) {
+				try {
+					track.stop()
+				} catch (_: IllegalStateException) {
+				}
+			}
 		}
 	}
 
@@ -173,13 +203,15 @@ class TtsEngine(
 
 	/** 停止當前播放並釋放 AudioTrack。 */
 	fun stop() {
+		synchronized(trackLock) { stopLocked() }
+	}
+
+	private fun stopLocked() {
 		audioTrack?.run {
-			if (playState != AudioTrack.PLAYSTATE_STOPPED) {
-				try {
-					stop()
-				} catch (_: IllegalStateException) {
-					// 尚未 play 過，忽略
-				}
+			try {
+				if (playState != AudioTrack.PLAYSTATE_STOPPED) stop()
+			} catch (_: IllegalStateException) {
+				// 尚未 play 過或已釋放，忽略
 			}
 			release()
 		}

@@ -1,8 +1,5 @@
 package com.abstreamace.kidchoice
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.foundation.clickable
@@ -37,6 +34,7 @@ import com.abstreamace.kidchoice.analytics.Analytics
 import com.abstreamace.kidchoice.analytics.ExitReporter
 import com.abstreamace.kidchoice.analytics.OptionSource
 import com.abstreamace.kidchoice.update.UpdateChecker
+import com.abstreamace.kidchoice.update.UpdateDownloader
 import com.abstreamace.kidchoice.zhuyin.ZhuyinChar
 import com.abstreamace.kidchoice.zhuyin.ZhuyinDict
 
@@ -265,14 +263,14 @@ fun KidChoiceApp(
 						Analytics.logUpdateDownloadTap(update.latestVersion, update.currentVersion)
 						updateChecker.markPrompted()
 						updateInfo = null
-						try {
-							context.startActivity(
-								Intent(Intent.ACTION_VIEW, Uri.parse(UpdateChecker.DOWNLOAD_URL))
-									.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-							)
-						} catch (_: ActivityNotFoundException) {
-							Toast.makeText(context, R.string.toast_no_browser, Toast.LENGTH_LONG).show()
+						// 用系統的 DownloadManager 下載（不經過 Chrome，見 UpdateDownloader 的說明）
+						val message = when (UpdateDownloader.start(context, update.latestVersion)) {
+							UpdateDownloader.Result.STARTED -> R.string.toast_update_downloading
+							UpdateDownloader.Result.ALREADY_RUNNING -> R.string.toast_update_already_downloading
+							UpdateDownloader.Result.BROWSER -> null
+							UpdateDownloader.Result.FAILED -> R.string.toast_no_browser
 						}
+						if (message != null) Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 					},
 					onLater = {
 						updateChecker.markPrompted()
@@ -284,7 +282,7 @@ fun KidChoiceApp(
 	}
 }
 
-/** 有新版本的提示對話框：「下載新版」用瀏覽器下載 APK，「稍後再說」24 小時內不再跳。 */
+/** 有新版本的提示對話框：「下載新版」用 DownloadManager 下載 APK，「稍後再說」24 小時內不再跳。 */
 @Composable
 private fun UpdateDialog(
 	info: UpdateChecker.UpdateInfo,

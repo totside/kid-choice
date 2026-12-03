@@ -116,7 +116,11 @@ class TtsCache(
 					null
 				}
 				if (result != null) {
-					engine.playSamples(result.samples, result.sampleRate)
+					try {
+						engine.playSamples(result.samples, result.sampleRate)
+					} catch (_: Exception) {
+						// 播放失敗只是這次沒聲音，不能讓整個 App 閃退
+					}
 				}
 			} finally {
 				synchronized(lock) {

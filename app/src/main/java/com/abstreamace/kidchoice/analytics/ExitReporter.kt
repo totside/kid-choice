@@ -117,6 +117,17 @@ object ExitReporter {
 	}
 
 	private fun recordCrash(error: Throwable) {
+		val (type, site) = describe(error)
+		// 程序即將結束，必須同步寫入
+		prefs?.edit()
+			?.putLong(KEY_CRASH_TS, System.currentTimeMillis())
+			?.putString(KEY_CRASH_TYPE, type)
+			?.putString(KEY_CRASH_SITE, site)
+			?.commit()
+	}
+
+	/** 例外的類別（有 cause 時為「外層>根源」）與發生位置「類別.方法:行號」；不含訊息。 */
+	internal fun describe(error: Throwable): Pair<String, String?> {
 		var root = error
 		while (root.cause != null && root.cause !== root) root = root.cause!!
 		val outerName = error::class.java.simpleName.ifEmpty { "unknown" }
@@ -128,12 +139,7 @@ object ExitReporter {
 			it.className.startsWith("com.abstreamace.") || it.className.startsWith("com.k2fsa.")
 		} ?: frames.firstOrNull()
 		val site = frame?.let { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
-		// 程序即將結束，必須同步寫入
-		prefs?.edit()
-			?.putLong(KEY_CRASH_TS, System.currentTimeMillis())
-			?.putString(KEY_CRASH_TYPE, type.take(PARAM_MAX))
-			?.putString(KEY_CRASH_SITE, site?.take(PARAM_MAX))
-			?.commit()
+		return type.take(PARAM_MAX) to site?.take(PARAM_MAX)
 	}
 
 	// ===== 啟動時回報 =====

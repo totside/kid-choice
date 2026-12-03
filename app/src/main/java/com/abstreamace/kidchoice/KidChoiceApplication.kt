@@ -8,6 +8,7 @@ import com.abstreamace.kidchoice.tts.ModelManager
 import com.abstreamace.kidchoice.tts.TtsCache
 import com.abstreamace.kidchoice.tts.TtsEngine
 import com.abstreamace.kidchoice.zhuyin.ZhuyinDict
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,7 +25,12 @@ import kotlinx.coroutines.withContext
 class KidChoiceApplication : Application() {
 
 	/** App 存活期間的 CoroutineScope，不隨任何畫面銷毀。 */
-	private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+	// 背景協程沒接住的例外原本會讓整個 App 閃退；這裡記成 app_exit（handled）後吞掉
+	private val appScope = CoroutineScope(
+		SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e ->
+			Analytics.logBackgroundError(e)
+		}
+	)
 
 	sealed interface EngineState {
 		data object Loading : EngineState

@@ -94,12 +94,18 @@ object Analytics {
 
 	// ===== 畫面 =====
 
-	/** 切換畫面：`setup`（準備選項）／`choice`（選擇畫面）。 */
+	/**
+	 * 切換畫面：`setup`（準備選項）／`choice`（選擇畫面）。
+	 * `screen_class` 用 `KidChoice`，不用 Activity 的類別名稱：kid-puzzle 也是 `MainActivity`，
+	 * 兩個 App 在同一個 GA 資源裡，GA「頁面標題和畫面類別」報表會分不出來（2026-12-03 改）。
+	 * 不直接把 Activity 改名：它是桌面圖示的進入點，改名後部分桌面啟動器上已放好的圖示會失效。
+	 * 自動收集的事件（user_engagement 等）帶的畫面類別是最後一次 screen_view 的值，所以也會跟著變成 KidChoice。
+	 */
 	fun logScreenView(screenName: String) =
 		log(
 			FirebaseAnalytics.Event.SCREEN_VIEW,
 			FirebaseAnalytics.Param.SCREEN_NAME to screenName,
-			FirebaseAnalytics.Param.SCREEN_CLASS to "MainActivity",
+			FirebaseAnalytics.Param.SCREEN_CLASS to "KidChoice",
 		)
 
 	// ===== 選擇流程 =====
@@ -203,6 +209,23 @@ object Analytics {
 		"crash_type" to crashType,
 		"crash_site" to crashSite,
 	)
+
+	/**
+	 * 背景協程沒接住的例外（已攔下、App 沒有閃退）。以前這類例外會直接讓 App 閃退，
+	 * 留著這個事件才知道攔下的是什麼。
+	 */
+	fun logBackgroundError(error: Throwable) {
+		val (type, site) = try {
+			ExitReporter.describe(error)
+		} catch (_: Throwable) {
+			"unknown" to null
+		}
+		log(
+			"background_error",
+			"crash_type" to type,
+			"crash_site" to site,
+		)
+	}
 
 	// ===== 語音引擎 =====
 
