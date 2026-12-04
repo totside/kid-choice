@@ -265,12 +265,13 @@ async function fetchModel(file: string, force = false): Promise<ModelBytes> {
 
 	const res = await fetch(url, { cache: "no-store" });
 	if(!res.ok || !res.body) throw new Error(`${file}：HTTP ${res.status}`);
-	// 有內容編碼（gzip 等）時 Content-Length 是壓縮後的大小，不能拿來比對
-	const encoded = (res.headers.get("content-encoding") ?? "identity") !== "identity";
-	const total = encoded ? undefined : Number(res.headers.get("content-length")) || undefined;
+	// 檔案大小用建置時記下的 MODEL_BYTES，不看 Content-Length：
+	// GitHub Pages 會用 gzip 傳模型（61 MB → 49 MB），這時 Content-Length 是壓縮後的大小，
+	// 而讀到的是解壓後的資料，進度與完整性都對不上（2026-12-04 上線後進度條不顯示才發現）。
+	const total = MODEL_BYTES;
 	const bytes = await readBody(res.body, total);
 	// 下載中斷時串流可能「正常結束」但只讀到一部分：大小不符就不存進快取，否則之後每次都會讀到壞檔
-	if(total !== undefined && bytes.byteLength !== total) {
+	if(bytes.byteLength !== total) {
 		throw new Error(`語音模型下載不完整（${bytes.byteLength} / ${total} bytes），請確認網路連線後重新整理`);
 	}
 

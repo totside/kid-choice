@@ -4,6 +4,9 @@
  */
 declare const ORT_DIR: string;
 
+/** 語音模型（model.onnx）的檔案大小（bytes），建置時由 rsbuild.config.ts 讀取後注入 */
+declare const MODEL_BYTES: number;
+
 declare module "*.vue" {
 	import type { DefineComponent } from "vue";
 

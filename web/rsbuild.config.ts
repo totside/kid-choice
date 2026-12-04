@@ -1,3 +1,4 @@
+import { statSync } from "node:fs";
 import { defineConfig } from "@rsbuild/core";
 import { pluginVue } from "@rsbuild/plugin-vue";
 
@@ -10,6 +11,8 @@ type CopyPattern = Exclude<
 >[number];
 
 const BASE = "/kid-choice/";
+/** 模型與 g2p 檔：直接引用 App 的 assets（相對於 web/） */
+const MODEL_DIR = "../app/src/main/assets/taiwan-tts";
 const PORT = Number(process.env.PORT || 5360);
 
 /**
@@ -67,7 +70,11 @@ function ortFiles(files: string[]): CopyPattern[] {
 export default defineConfig({
 	plugins: [pluginVue()],
 	source: {
-		define: { ORT_DIR: JSON.stringify(ORT_DIR) },
+		define: {
+			ORT_DIR: JSON.stringify(ORT_DIR),
+			// 模型的實際大小：下載進度與完整性檢查用（伺服器用 gzip 傳時 Content-Length 不準）
+			MODEL_BYTES: String(statSync(`${MODEL_DIR}/model.onnx`).size),
+		},
 	},
 	environments: {
 		// 主程式（Vue app＋HTML）
@@ -120,7 +127,7 @@ export default defineConfig({
 		},
 		publicDir: [
 			// 模型與 g2p 檔直接引用 App 的 assets，不另存一份；網址為 <base>/<檔名>
-			{ name: "../app/src/main/assets/taiwan-tts" },
+			{ name: MODEL_DIR },
 			// 網頁自己的靜態檔（manifest、圖示）
 			{ name: "public" },
 			// tools/web_font.py 產生的字型切片（<base>/font/）
