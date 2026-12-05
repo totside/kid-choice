@@ -44,7 +44,7 @@ object Analytics {
 		debugLog = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 		try {
 			if (FirebaseApp.getApps(context).isEmpty()) {
-				if (debugLog) Log.i(TAG, "未設定 Firebase（缺 google-services.json），不送使用數據")
+				if (debugLog) Log.i(TAG, "未設定 Firebase（debug 版，或缺 google-services.json），不送使用數據")
 				return
 			}
 			ga = FirebaseAnalytics.getInstance(context)
@@ -61,7 +61,9 @@ object Analytics {
 	private fun flag(value: Boolean): String = if (value) "true" else "false"
 
 	private fun log(name: String, vararg params: Pair<String, Any?>) {
-		val instance = ga ?: return
+		// debug 版沒有 Firebase 設定（見 build.gradle.kts），仍把事件印到 logcat 方便驗證
+		val instance = ga
+		if (instance == null && !debugLog) return
 		val bundle = Bundle()
 		for ((key, value) in params) {
 			when (value) {
@@ -76,7 +78,7 @@ object Analytics {
 		}
 		if (debugLog) Log.d(TAG, "$name $bundle")
 		try {
-			instance.logEvent(name, bundle)
+			instance?.logEvent(name, bundle)
 		} catch (_: Throwable) {
 		}
 	}

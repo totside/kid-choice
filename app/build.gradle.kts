@@ -66,6 +66,11 @@ android {
 	}
 
 	buildTypes {
+		// debug 版用不同的 applicationId 與桌面名稱（src/debug/res/values/strings.xml），可以和正式版並存安裝。
+		// google-services.json 只登記了正式版的 ID，debug 版不處理 Firebase 設定（見下方 tasks），不送使用數據。
+		debug {
+			applicationIdSuffix = ".dev"
+		}
 		release {
 			if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
 			isMinifyEnabled = false
@@ -88,6 +93,16 @@ android {
 
 	buildFeatures {
 		compose = true
+	}
+}
+
+// debug 版（applicationId 有 .dev）在 google-services.json 裡沒有對應的設定，處理會失敗；
+// 把這個 task 改成只刪除自己的輸出，Firebase 不初始化、Analytics 全部 no-op（事件仍會印到 logcat）。
+// 不能只設 enabled = false：之前建置留下的 values.xml（含 google_app_id）會原封不動被合併進去。
+tasks.configureEach {
+	if (name == "processDebugGoogleServices") {
+		actions.clear()
+		doLast { outputs.files.forEach { it.deleteRecursively() } }
 	}
 }
 
