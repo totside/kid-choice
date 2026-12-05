@@ -22,6 +22,8 @@ export interface LoadInfo {
 	modelBytes: number;
 	/** 模型來自 Cache Storage（沒有重新下載） */
 	fromCache: boolean;
+	/** 模型有沒有存在 Cache Storage 裡（存不進去時照樣能用，但下次要重新下載） */
+	modelCached: boolean;
 	fetchMs: number;
 	sessionMs: number;
 	/** ORT 實際採用的執行緒數 */
@@ -37,4 +39,5 @@ export type FromWorker =
 	/** 每段文字的逐字注音（以 code point 切分，非漢字為空字串） */
 	{ type: "annotated", id: number, readings: string[][] } |
 	/** stage：init 失敗時的階段代碼（給匿名使用數據，不送 message） */
-	{ type: "error", id?: number, message: string, stage?: string };
+	/** errorType：失敗原因的分類代碼（network、incomplete、http_404、例外類別名稱等；同樣不含訊息） */
+	{ type: "error", id?: number, message: string, stage?: string, errorType?: string };

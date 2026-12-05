@@ -120,6 +120,10 @@
 			>
 				{{ startLabel }}
 			</button>
+			<!-- 下載模型時的說明：很多人等不到載入完成就離開（2026-12-05 GA：一半的訪客） -->
+			<p v-if="downloading" class="small text-body-secondary mt-2 mb-0 text-center">
+				（只需下載一次）
+			</p>
 			<p v-if="engine.mode === 'system'" class="small text-body-secondary mt-2 mb-0 text-center">
 				這個瀏覽器版本較舊，改用裝置內建的語音朗讀，讀音可能跟注音不一樣。
 				iPhone／iPad 更新到 iOS 18 以上就會使用台灣腔語音。
@@ -168,6 +172,9 @@
 	const addToFavorites = ref(false);
 	const inputs: (HTMLInputElement | null)[] = [];
 	const bulkInput = useTemplateRef<InstanceType<typeof BulkInput>>("bulkInput");
+
+	/** 正在下載語音模型（有進度可以顯示） */
+	const downloading = computed(() => engine.status === "loading" && engine.total > 0);
 
 	const startLabel = computed(() => {
 		if(engine.status === "ready") return "開始選擇";

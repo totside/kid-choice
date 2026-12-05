@@ -146,6 +146,8 @@ export function logEngineReady(p: {
 	initMs: number;
 	mode: "model" | "system";
 	modelDownloaded?: boolean;
+	/** 模型有沒有存進 Cache Storage（false = 存不進去，下次要重新下載） */
+	modelCached?: boolean;
 	threads?: number;
 	isolated: boolean;
 }): void {
@@ -153,14 +155,19 @@ export function logEngineReady(p: {
 		init_ms: Math.round(p.initMs),
 		engine_mode: p.mode,
 		model_downloaded: p.modelDownloaded,
+		model_cached: p.modelCached,
 		threads: p.threads,
 		isolated: p.isolated,
 	});
 }
 
-/** 語音引擎啟動失敗：只送階段代碼，**不送錯誤訊息**（可能含網址等資訊） */
-export function logEngineError(stage: string): void {
-	log("tts_engine_error", { error_stage: stage });
+/**
+ * 語音引擎啟動失敗：只送階段代碼與原因分類，**不送錯誤訊息**（可能含網址等資訊）。
+ * error_type 與 Android 版同名（那邊是例外類別名稱）；網頁版下載模型失敗時是
+ * network／incomplete／http_<狀態碼>／out_of_memory，其餘階段是例外類別名稱。
+ */
+export function logEngineError(stage: string, type?: string): void {
+	log("tts_engine_error", { error_stage: stage, error_type: type });
 }
 
 function round3(x: number): number {

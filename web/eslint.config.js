@@ -31,7 +31,7 @@ export default defineConfig([
 		},
 	},
 	{
-		files: ["src/tts/tts.worker.ts"],
+		files: ["src/tts/tts.worker.ts", "src/tts/model.ts"],
 		rules: {
 			// 合成請求要依序處理、下載串流要依序讀取，本來就是循序的
 			"no-await-in-loop": "off",

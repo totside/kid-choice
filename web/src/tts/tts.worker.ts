@@ -8,6 +8,7 @@
  */
 import { resolve } from "@taiwan-tts/zhuyin";
 
+import { errType, fetchModel } from "./model";
 import { needsEnglish, Phonemizer } from "./phonemizer";
 
 import type * as Ort from "onnxruntime-web";
@@ -17,8 +18,6 @@ declare const self: DedicatedWorkerGlobalScope;
 
 /** 模型檔名（App 的 assets/taiwan-tts/ 裡的同一份：Vocos＋逐段回音消除，adaptive 版） */
 const MODEL_FILE = "model.onnx";
-/** Cache Storage 的名稱：同一個 origin 由所有專案共用，要加專案前綴 */
-const MODEL_CACHE = "kid-choice-models";
 const SAMPLE_RATE = 44100; // 模型 metadata 的 sample_rate
 
 /**
@@ -31,9 +30,6 @@ const NOISE_SCALE_W = 0.8;
 
 /** 注音：台灣俗讀優先、套用變調（與 Android 版的 annotate(preferFolk = true) 相同） */
 const RESOLVE_OPTIONS = { folk: true, sandhi: true };
-
-/** 下載進度回報的最短間隔 */
-const PROGRESS_INTERVAL_MS = 100;
 
 let ort: typeof Ort;
 let session: Ort.InferenceSession | null = null;
@@ -53,6 +49,11 @@ function enter(name: string, code: string, show = true): void {
 	if(show) post({ type: "progress", stage: name });
 }
 
+/** 把模型下載的進度轉給主執行緒 */
+function progress(name: string, loaded?: number, total?: number): void {
+	post({ type: "progress", stage: name, loaded, total });
+}
+
 function post(msg: FromWorker, transfer: Transferable[] = []): void {
 	self.postMessage(msg, transfer);
 }
@@ -64,7 +65,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
 			baseUrl = msg.baseUrl;
 			init(msg.config).catch((err: unknown) => {
 				const message = `語音引擎載入失敗（${stage}）：${errDetail(err)}`;
-				post({ type: "error", message, stage: stageCode });
+				post({ type: "error", message, stage: stageCode, errorType: errType(err) });
 			});
 			break;
 		case "synth":
@@ -101,7 +102,8 @@ async function init(config: EngineConfig): Promise<void> {
 	// 2) 模型檔（Cache Storage）
 	let t = performance.now();
 	enter("取得模型檔", "model_fetch", false);
-	let { bytes, fromCache } = await fetchModel(MODEL_FILE);
+	const modelUrl = new URL(baseUrl + MODEL_FILE, self.location.href).href;
+	let model = await fetchModel(modelUrl, progress);
 	const fetchMs = performance.now() - t;
 
 	// 3) ORT（固定 1.23.2 的 WASM 版，見 rsbuild.config.ts）
@@ -115,30 +117,31 @@ async function init(config: EngineConfig): Promise<void> {
 	enter("建立推論 session", "session_create");
 	t = performance.now();
 	try {
-		session = await createSession(bytes);
+		session = await createSession(model.bytes);
 	} catch(err) {
 		// 快取裡的模型壞了（例如以前下載中斷、存進了不完整的檔案）：重新下載一次。
 		// 2026-12-03 Android Chrome 實際發生過：「protobuf parsing failed」，
 		// 之後每次開啟都讀到同一份壞檔。
 		// 不先刪掉快取：下載成功才取代（cache.put 同一個網址），下載失敗（例如離線、或失敗的其實是別的原因）
 		// 就保留原本的快取，回報原本的錯誤。
-		if(!fromCache) throw err;
+		if(!model.fromCache) throw err;
 		enter("重新下載語音模型", "model_redownload");
 		try {
-			({ bytes, fromCache } = await fetchModel(MODEL_FILE, true));
+			model = await fetchModel(modelUrl, progress, true);
 		} catch {
 			throw err;
 		}
 		enter("建立推論 session", "session_create");
-		session = await createSession(bytes);
+		session = await createSession(model.bytes);
 	}
 	const sessionMs = performance.now() - t;
 
 	post({
 		type: "ready",
 		info: {
-			modelBytes: bytes.byteLength,
-			fromCache,
+			modelBytes: model.bytes.byteLength,
+			fromCache: model.fromCache,
+			modelCached: model.cached,
 			fetchMs,
 			sessionMs,
 			threads: ort.env.wasm.numThreads ?? config.threads,
@@ -233,104 +236,6 @@ async function fetchText(file: string): Promise<string> {
 	const res = await fetch(baseUrl + file);
 	if(!res.ok) throw new Error(`${file}：HTTP ${res.status}`);
 	return res.text();
-}
-
-interface ModelBytes {
-	bytes: ArrayBuffer;
-	fromCache: boolean;
-}
-
-/**
- * 取得模型檔：Cache Storage 有、而且跟伺服器上的版本相同就用快取，否則下載並存進快取。
- * 版本以 HEAD 的 ETag／Last-Modified／Content-Length 判斷，換過模型會自動重新下載；
- * HEAD 失敗（例如離線）時直接用快取。force 為 true 時一律重新下載（快取的檔案壞了）。
- */
-async function fetchModel(file: string, force = false): Promise<ModelBytes> {
-	const url = new URL(baseUrl + file, self.location.href).href;
-	const cache = await caches.open(MODEL_CACHE);
-	const cached = await cache.match(url);
-
-	let version: string | null = null;
-	try {
-		const head = await fetch(url, { method: "HEAD", cache: "no-store" });
-		if(head.ok) version = versionOf(head);
-	} catch {
-		// 離線：用快取
-	}
-	const sameVersion = version === null || cached?.headers.get("x-kid-choice-version") === version;
-	if(cached && !force && sameVersion) {
-		post({ type: "progress", stage: "讀取語音模型" });
-		return { bytes: await cached.arrayBuffer(), fromCache: true };
-	}
-
-	const res = await fetch(url, { cache: "no-store" });
-	if(!res.ok || !res.body) throw new Error(`${file}：HTTP ${res.status}`);
-	// 檔案大小用建置時記下的 MODEL_BYTES，不看 Content-Length：
-	// GitHub Pages 會用 gzip 傳模型（61 MB → 49 MB），這時 Content-Length 是壓縮後的大小，
-	// 而讀到的是解壓後的資料，進度與完整性都對不上（2026-12-04 上線後進度條不顯示才發現）。
-	const total = MODEL_BYTES;
-	const bytes = await readBody(res.body, total);
-	// 下載中斷時串流可能「正常結束」但只讀到一部分：大小不符就不存進快取，否則之後每次都會讀到壞檔
-	if(bytes.byteLength !== total) {
-		throw new Error(`語音模型下載不完整（${bytes.byteLength} / ${total} bytes），請確認網路連線後重新整理`);
-	}
-
-	// 換模型時舊的快取一起清掉（同一個網址，put 會直接取代）
-	await cache.put(url, new Response(bytes, {
-		headers: {
-			"content-type": "application/octet-stream",
-			"x-kid-choice-version": version ?? versionOf(res),
-		},
-	}));
-	return { bytes: bytes.buffer, fromCache: false };
-}
-
-/**
- * 讀完下載串流並回報進度。知道大小時直接寫進預先配置的緩衝區，
- * 不必先存小塊再合併（合併的瞬間會有兩份，低記憶體裝置吃不消）。
- */
-async function readBody(
-	body: ReadableStream<Uint8Array>, total: number | undefined
-): Promise<Uint8Array<ArrayBuffer>> {
-	const reader = body.getReader();
-	let bytes = new Uint8Array(total ?? 0);
-	const chunks: Uint8Array[] = [];
-	let loaded = 0;
-	let filled = 0;
-	let lastPost = 0;
-	for(;;) {
-		const { done, value } = await reader.read();
-		if(done) break;
-		if(!chunks.length && filled + value.byteLength <= bytes.byteLength) {
-			bytes.set(value, filled);
-			filled += value.byteLength;
-		} else {
-			chunks.push(value);
-		}
-		loaded += value.byteLength;
-		const now = performance.now();
-		if(now - lastPost > PROGRESS_INTERVAL_MS) {
-			lastPost = now;
-			post({ type: "progress", stage: "下載語音模型", loaded, total });
-		}
-	}
-	if(chunks.length || filled !== bytes.byteLength) {
-		// 沒有 Content-Length 或大小不符：退回合併小塊的作法
-		const all = new Uint8Array(loaded);
-		all.set(bytes.subarray(0, filled));
-		let off = filled;
-		for(const c of chunks) {
-			all.set(c, off);
-			off += c.byteLength;
-		}
-		bytes = all;
-	}
-	return bytes;
-}
-
-function versionOf(res: Response): string {
-	const h = res.headers;
-	return [h.get("etag"), h.get("last-modified"), h.get("content-length")].join("|");
 }
 
 function errText(err: unknown): string {

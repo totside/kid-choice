@@ -114,8 +114,8 @@ export function startEngine(mode: EngineMode): void {
 }
 
 /** @param stageCode 失敗的階段代碼（給匿名使用數據；不送 message） */
-function fail(message: string, stageCode: string): void {
-	if(engine.status !== "error") logEngineError(stageCode);
+function fail(message: string, stageCode: string, errorType?: string): void {
+	if(engine.status !== "error") logEngineError(stageCode, errorType);
 	Object.assign(engine, { status: "error", error: message, stage: "" });
 	for(const e of bySynthId.values()) e.resolve(null);
 	bySynthId.clear();
@@ -129,6 +129,7 @@ function onReady(info: LoadInfo): void {
 		initMs: performance.now() - startAt,
 		mode: "model",
 		modelDownloaded: !info.fromCache,
+		modelCached: info.modelCached,
 		threads: info.threads,
 		isolated: globalThis.crossOriginIsolated,
 	});
@@ -173,7 +174,7 @@ function onMessage(msg: FromWorker): void {
 		}
 		case "error":
 			if(msg.id === undefined) {
-				fail(msg.message, msg.stage ?? "unknown");
+				fail(msg.message, msg.stage ?? "unknown", msg.errorType);
 			} else if(annotateWaiters.has(msg.id)) {
 				annotateWaiters.get(msg.id)!.reject(new Error(msg.message));
 				annotateWaiters.delete(msg.id);
