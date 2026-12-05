@@ -3,11 +3,14 @@
  * 正式環境（GitHub Pages 不能自訂標頭）靠它進入 cross-origin isolation。
  * 隔離的流程與 melo-test 的 IsolationCard.vue 相同（那邊有 iPhone 實測紀錄）：
  *
- * 1. 頁面已經由 SW 控制、而且已經隔離 → 直接啟動，不等任何東西（新版 SW 在背景安裝，見 watchUpdates）。
- * 2. 否則註冊 SW，等「這個註冊」的 worker 進入 activated（安裝時會下載預先快取，只有約 1 MB 的小檔）。
+ * 1. 頁面已經隔離 → 直接啟動，不等任何東西（新版 SW 在背景安裝，見 watchUpdates）。
+ * 2. 沒隔離、但這份文件是我們的 SW 送出的（看**載入當下**的 controller，註冊前就記下）→ 瀏覽器不支援，放棄。
+ *    不能看註冊之後的 controller：新版用 skipWaiting 接管後 controller 會變，文件的標頭卻還是舊的
+ *    （pwa skill 坑 7，kid-puzzle 在 iPhone 上踩過）。
+ * 3. 否則等「這個註冊」的 worker 進入 activated（安裝時會下載預先快取，只有約 1 MB 的小檔），
+ *    再重新載入一次，讓頁面帶著補上的標頭重新開啟。
  *    不用 navigator.serviceWorker.ready：同網域有 scope 較大的其他 SW 時，ready 可能直接回傳那個註冊，
  *    結果在我們的 SW 接手前就重新載入。
- * 3. 控制頁面的就是我們的 SW 而且已經隔離 → 完成；否則重新載入一次，讓頁面帶著補上的標頭重新開啟。
  *    最多自動重新載入 MAX_RELOADS 次；計數只在 RELOAD_WINDOW_MS 內有效（之前失敗過的分頁，之後還能再試）。
  * 4. 還是不行就放棄，以單執行緒跑（不隔離時 Safari 也建得起共享 WASM 記憶體，iPhone 16 單緒短句 RTF 約 0.25）。
  *
@@ -65,8 +68,9 @@ function whenActivated(reg: ServiceWorkerRegistration): Promise<ServiceWorker> {
  * 已經在用的頁面不自動重新載入（家長可能正在輸入），改在設定畫面提示。
  * 已安裝的 PWA 不一定會在需要時檢查新版，所以回到前景時也主動檢查（最多每小時一次）。
  */
-function watchUpdates(reg: ServiceWorkerRegistration): void {
-	const hadController = navigator.serviceWorker.controller !== null;
+function watchUpdates(
+	reg: ServiceWorkerRegistration, hadController: boolean
+): void {
 	navigator.serviceWorker.addEventListener("controllerchange", () => {
 		if(hadController) updateReady.value = true;
 	});
@@ -88,21 +92,21 @@ export async function ensureIsolation(): Promise<boolean> {
 	if(!import.meta.env.PROD || !("serviceWorker" in navigator)) return true;
 	try {
 		const base = import.meta.env.BASE_URL;
-		const reg = await navigator.serviceWorker.register(`${base}service-worker.js`, { scope: base });
-		watchUpdates(reg);
-		// 已經由 SW 控制而且已隔離：不必等（可能有新版在背景安裝）
-		const controlled = navigator.serviceWorker.controller !== null;
-		if(globalThis.crossOriginIsolated && controlled) {
+		const swUrl = new URL(`${base}service-worker.js`, location.href).href;
+		// 這份文件是不是由我們的 SW 送出的：要看「載入當下」的 controller，所以在註冊之前就記下來。
+		// 註冊之後新版 SW 可能用 skipWaiting 直接接管，controller 變了，但文件的標頭仍是載入時那個給的。
+		const sw = navigator.serviceWorker;
+		const servedByOurs = sw.controller?.scriptURL === swUrl;
+		const reg = await sw.register(swUrl, { scope: base });
+		watchUpdates(reg, servedByOurs);
+		// 已隔離：不必等（可能有新版在背景安裝）
+		if(globalThis.crossOriginIsolated) {
 			writeReloads(0);
 			return true;
 		}
-		const worker = await whenActivated(reg);
-		const controller = navigator.serviceWorker.controller;
-		const ours = controller?.scriptURL === worker.scriptURL;
-		if(globalThis.crossOriginIsolated && ours) {
-			writeReloads(0);
-			return true;
-		}
+		// 文件已經是我們的 SW 送出的卻沒隔離：瀏覽器不支援，重新載入也沒用
+		if(servedByOurs) return true;
+		await whenActivated(reg);
 		const reloads = readReloads();
 		if(reloads >= MAX_RELOADS) return true;
 		writeReloads(reloads + 1);

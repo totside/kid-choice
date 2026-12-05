@@ -134,10 +134,32 @@ function withIsolationHeaders(res: Response): Response {
 	return new Response(res.body, { status, statusText, headers });
 }
 
+/**
+ * require-corp 會擋掉 no-cors 的跨網域資源（第三方程式自己插進頁面的 <img>／<script>，例如 gtag）。
+ * 改用 CORS、不帶 cookie 重抓，再加上 CORP 交給頁面：對方有 CORS 就能載入（pwa skill 坑 7）。
+ * 只有 CORP、沒有 CORS 的資源用 CORS 抓會失敗，這時照原樣再抓一次，由瀏覽器檢查對方的 CORP。
+ */
+async function refetchCrossOrigin(request: Request): Promise<Response> {
+	try {
+		const res = await fetch(request.url, { mode: "cors", credentials: "omit" });
+		const headers = new Headers(res.headers);
+		headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+		const { status, statusText } = res;
+		return new Response(res.body, { status, statusText, headers });
+	} catch {
+		return fetch(request);
+	}
+}
+
 self.addEventListener("fetch", event => {
 	const request = event.request;
-	// 只處理同 origin 的請求（跨來源的照原樣，交給瀏覽器）
-	if(new URL(request.url).origin !== self.location.origin) return;
+	if(new URL(request.url).origin !== self.location.origin) {
+		// 跨來源：只處理 no-cors 的 GET，其餘（本來就是 CORS 模式）照原樣交給瀏覽器
+		if(request.method === "GET" && request.mode === "no-cors") {
+			event.respondWith(refetchCrossOrigin(request));
+		}
+		return;
+	}
 	if(request.cache === "only-if-cached" && request.mode !== "same-origin") return;
 	const routed = router.handleRequest({ event, request });
 	event.respondWith((routed ?? fetch(request)).then(withIsolationHeaders));
