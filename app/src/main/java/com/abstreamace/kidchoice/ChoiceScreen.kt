@@ -39,6 +39,7 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -76,6 +77,14 @@ private fun compactTextStyle(lineHeight: androidx.compose.ui.unit.TextUnit) = Te
 		trim = LineHeightStyle.Trim.Both
 	)
 )
+
+/**
+ * 大字與橫排數字用的樣式：在 [compactTextStyle] 之上禁止系統合成字重。
+ * 手機開了「粗體文字」（Android 12 以上）時，Compose 會把要求的字重加 300，而楷體只有 400
+ * 一種字重，系統就人工加粗筆畫，國字糊在一起。注音刻意靠合成加粗，所以不套用這個樣式。
+ */
+private fun bigCharTextStyle(lineHeight: androidx.compose.ui.unit.TextUnit) =
+	compactTextStyle(lineHeight).copy(fontSynthesis = FontSynthesis.None)
 
 /**
  * 給小朋友看的全螢幕選擇畫面。
@@ -340,7 +349,7 @@ private fun NumberRow(
 			fontFamily = LocalKaiFont.current,
 			color = Color(0xFF212121),
 			textAlign = TextAlign.Center,
-			style = compactTextStyle(numberFontSize),
+			style = bigCharTextStyle(numberFontSize),
 			modifier = Modifier.wrapContentHeight(Alignment.CenterVertically, unbounded = true)
 		)
 	}
@@ -395,7 +404,7 @@ private fun RubyChar(
 				fontFamily = LocalKaiFont.current,
 				color = Color(0xFF212121),
 				textAlign = TextAlign.Center,
-				style = compactTextStyle(charFontSize),
+				style = bigCharTextStyle(charFontSize),
 				modifier = Modifier
 					.wrapContentHeight(Alignment.CenterVertically, unbounded = true)
 			)
