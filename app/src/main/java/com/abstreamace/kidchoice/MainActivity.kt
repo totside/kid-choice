@@ -70,14 +70,15 @@ class MainActivity : ComponentActivity() {
 	/**
 	 * 依目前畫面調整螢幕方向、系統列顯示與圖示顏色：
 	 * - 設定畫面：直向，顯示系統列（內容預留空間），圖示顏色跟隨系統深淺色
-	 * - 選擇畫面：橫向，沉浸式全螢幕隱藏系統列（避免小朋友誤觸）
+	 * - 選擇畫面：橫向（兩種橫向都支援），沉浸式全螢幕隱藏系統列（避免小朋友誤觸）
 	 *
 	 * @param systemDark 系統目前是否為深色模式（用來決定設定畫面狀態列圖示顏色）
 	 */
 	private fun applyScreenMode(screen: Screen, systemDark: Boolean) {
 		requestedOrientation = when (screen) {
 			Screen.SETUP -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-			Screen.CHOICE -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+			// 兩種橫向都跟著感應器轉（不受系統「自動旋轉」開關影響），手機怎麼拿都是正的
+			Screen.CHOICE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
 		}
 
 		val controller = WindowInsetsControllerCompat(window, window.decorView)
