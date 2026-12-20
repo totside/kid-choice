@@ -176,8 +176,8 @@ importers:
   .:
     dependencies:
       '@taiwan-tts/zhuyin':
-        specifier: https://github.com/taiwan-tts/zhuyin/releases/download/v0.3.0/taiwan-tts-zhuyin-0.3.0.tgz
-        version: https://github.com/taiwan-tts/zhuyin/releases/download/v0.3.0/taiwan-tts-zhuyin-0.3.0.tgz
+        specifier: https://github.com/taiwan-tts/zhuyin/releases/download/v0.3.1/taiwan-tts-zhuyin-0.3.1.tgz
+        version: https://github.com/taiwan-tts/zhuyin/releases/download/v0.3.1/taiwan-tts-zhuyin-0.3.1.tgz
       bootstrap:
         specifier: ^5.3.9
         version: 5.3.9(@popperjs/core@2.11.8)
@@ -1232,9 +1232,9 @@ packages:
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
 
-  '@taiwan-tts/zhuyin@https://github.com/taiwan-tts/zhuyin/releases/download/v0.3.0/taiwan-tts-zhuyin-0.3.0.tgz':
-    resolution: {integrity: sha512-GXYSL2eZT5k7mJsb9n0bZ+EFMrb/YPNolBxnCfYR+uhDHOPcMlXkN+1yjhvDSWZx+FEOQUW0m31ewJRNUlveLw==, tarball: https://github.com/taiwan-tts/zhuyin/releases/download/v0.3.0/taiwan-tts-zhuyin-0.3.0.tgz}
-    version: 0.3.0
+  '@taiwan-tts/zhuyin@https://github.com/taiwan-tts/zhuyin/releases/download/v0.3.1/taiwan-tts-zhuyin-0.3.1.tgz':
+    resolution: {integrity: sha512-PIirKEH489CaqGeFJa7gdFW9UuHOYmOkY0JYv5wgOY6EFiiVWxoj4loNf48V/8TMvqYUMQUspIsxf6+wPA7V2A==, tarball: https://github.com/taiwan-tts/zhuyin/releases/download/v0.3.1/taiwan-tts-zhuyin-0.3.1.tgz}
+    version: 0.3.1
 
   '@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1':
     resolution: {integrity: sha512-/67zpWDBLV+oYAEL682s1ktXL0HgqX76f6gaVGkGnVZlBbm1zd0v4Bz8MFF2GGhoX9rvfq3KSQHubFHwa6w6/Q==}
@@ -4175,7 +4175,7 @@ snapshots:
 
   '@swc/helpers@0.5.24': {}
 
-  '@taiwan-tts/zhuyin@https://github.com/taiwan-tts/zhuyin/releases/download/v0.3.0/taiwan-tts-zhuyin-0.3.0.tgz': {}
+  '@taiwan-tts/zhuyin@https://github.com/taiwan-tts/zhuyin/releases/download/v0.3.1/taiwan-tts-zhuyin-0.3.1.tgz': {}
 
   '@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1':
     dependencies:

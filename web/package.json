@@ -18,7 +18,7 @@
     "typecheck": "vue-tsc --noEmit && tsc -p tsconfig.sw.json"
   },
   "dependencies": {
-    "@taiwan-tts/zhuyin": "https://github.com/taiwan-tts/zhuyin/releases/download/v0.3.0/taiwan-tts-zhuyin-0.3.0.tgz",
+    "@taiwan-tts/zhuyin": "https://github.com/taiwan-tts/zhuyin/releases/download/v0.3.1/taiwan-tts-zhuyin-0.3.1.tgz",
     "bootstrap": "^5.3.9",
     "bootstrap-icons": "^1.13.1",
     "onnxruntime-web": "1.23.2",

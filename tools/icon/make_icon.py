@@ -41,15 +41,22 @@ rmean = ratio.mean(-1)
 rspread = ratio.max(-1) - ratio.min(-1)
 # 主體（不含陰影）：不是背景色調的最大連通區塊，內部的洞補滿。
 # 只取最大的一塊：背景裡有上千個 JPEG 雜訊造成的小色塊，不能當成主體（否則縮放比例會被算錯、前景也會出現雜點）
-cand = rspread >= 0.06
+# 也要跟背景色差得夠多：泡泡上方有一圈只亮一點點的光暈，色調略偏，只看色調會被連進主體、變成一塊塊不透明的紫色
+cand = (rspread >= 0.06) & (np.linalg.norm(img - bg, axis=-1) > 0.12)
 lab, n = ndimage.label(cand)
 body = ndimage.binary_fill_holes(lab == (np.argmax(ndimage.sum(cand, lab, range(1, n + 1))) + 1))
 # 主體以外：比背景暗的部分是陰影（轉成半透明黑色，疊回背景色上與原圖相同），其餘透明
 alpha = np.ones((h, w), np.float32)
 rgb = img.copy()
-outside = ~body
-alpha[outside] = np.clip(1 - rmean[outside], 0, 1)
-alpha[outside & (rmean >= 0.985)] = 0
+# 主體範圍內與背景同色調的像素（泡泡下方最暗的陰影）也當成陰影，否則會以原圖的深紫色不透明地留下來，
+# 換成別的背景色時泡泡周圍會出現一圈參差的深紫色邊
+# 陰影的 rspread 實測最高約 0.13（JPEG 雜訊加上陰影略偏色），泡泡、勾勾、吉祥物都在 2 以上；
+# 吉祥物的深色描邊 rspread 有時也低，但亮度比例約 0.3，陰影最暗也有約 0.64，用 rmean 分開（否則描邊會透出背景色）
+outside = ~body | ((rspread < 0.3) & (rmean > 0.5))
+# 先模糊再算：背景的 JPEG 雜訊（略暗的小點）不模糊的話會變成一點一點的半透明黑色；陰影本身很柔和，模糊不影響
+rsmooth = ndimage.gaussian_filter(rmean, 6)
+alpha[outside] = np.clip(1 - rsmooth[outside], 0, 1)
+alpha[outside & (rsmooth >= 0.985)] = 0
 rgb[outside] = 0
 ys, xs = np.nonzero(body)
 cy, cx = (ys.min() + ys.max()) / 2, (xs.min() + xs.max()) / 2
@@ -67,20 +74,31 @@ ox, oy = canvas.width // 2 - round(cx * scale), canvas.height // 2 - round(cy * 
 canvas.paste(src, (ox, oy))
 fg = canvas.crop((canvas.width // 2 - WORK // 2, canvas.height // 2 - WORK // 2, canvas.width // 2 + WORK // 2, canvas.height // 2 + WORK // 2))
 
-# 單色剪影：主體不透明、勾勾（綠色）鏤空
+# 單色剪影：主體不透明、勾勾（綠色）鏤空、吉祥物的深色線稿鏤空成線條
 # 剪影只取泡泡本體（亮的白／灰面），不含主體範圍邊緣帶到的陰影；勾勾連同深色描邊一起鏤空
 lum = img @ np.array([0.299, 0.587, 0.114], np.float32)
 bubble = ndimage.binary_fill_holes(body & (lum > 0.45))
 bubble = ndimage.binary_opening(bubble, iterations=3)
 green = (img[..., 1] > img[..., 0] + 0.08) & (img[..., 1] > img[..., 2] + 0.08)
 check = ndimage.binary_dilation(ndimage.binary_fill_holes(green), iterations=10)
-mono_a = (bubble & ~check).astype(np.float32)
+# 線稿：泡泡範圍內接近黑色的描邊（勾勾以外），加粗一點，縮到桌面圖示大小時才看得到。
+# 門檻要低：鳥嘴是咖啡色（亮度約 0.4），門檻太高會把鳥嘴的一部分當成線稿，嘴巴變成一團粗線和雜點。
+# 加粗前先去掉零碎的小點（JPEG 雜訊），否則每個小點都會被放大成一顆
+lines = bubble & (lum < 0.25) & ~check
+lab, n = ndimage.label(lines)
+sizes = ndimage.sum(lines, lab, range(1, n + 1))
+lines = np.isin(lab, np.nonzero(sizes >= 60)[0] + 1)
+lines = ndimage.binary_dilation(lines, iterations=3)
+mono_a = (bubble & ~check & ~lines).astype(np.float32)
 mono = Image.fromarray(np.dstack([np.full((h, w, 3), 255, np.uint8), (mono_a * 255).astype(np.uint8)]), "RGBA").resize((nw, nh), Image.LANCZOS)
 canvas = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
 canvas.paste(mono, (ox, oy))
 mono = canvas.crop((canvas.width // 2 - WORK // 2, canvas.height // 2 - WORK // 2, canvas.width // 2 + WORK // 2, canvas.height // 2 + WORK // 2))
 
-bg_rgb = tuple(int(round(c * 255)) for c in bg)
+# 輸出用的背景色：不沿用原圖的 #6430B5，改用使用者偏好的舊版紫色（2026-12-20 決定）。
+# 前景的陰影是半透明黑色，換背景色也疊得自然；設成 None 就改回原圖取樣的顏色
+BG_OUT = (0x82, 0x53, 0xCA)
+bg_rgb = BG_OUT or tuple(int(round(c * 255)) for c in bg)
 full = Image.new("RGBA", (WORK, WORK), bg_rgb + (255,))
 full.alpha_composite(fg)
 # 舊版圖示：取 adaptive 的可見範圍（中央 72dp），做成圓角方形／圓形
@@ -125,7 +143,7 @@ for name, f in DENSITIES.items():
 	masked(legacy.resize((s48, s48), Image.LANCZOS), "round").save(d / "ic_launcher_round.png", optimize=True)
 
 (RES / "values/ic_launcher_background.xml").write_text(
-	'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n\t<!-- 由 tools/icon/make_icon.py 產生（取自原圖四角的背景色） -->\n'
+	'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n\t<!-- 由 tools/icon/make_icon.py 產生（BG_OUT） -->\n'
 	f'\t<color name="ic_launcher_background">#FF{"".join(f"{c:02X}" for c in bg_rgb)}</color>\n</resources>\n', encoding="utf-8")
 for kind in ("ic_launcher", "ic_launcher_round"):
 	(RES / f"mipmap-anydpi-v26/{kind}.xml").write_text(
