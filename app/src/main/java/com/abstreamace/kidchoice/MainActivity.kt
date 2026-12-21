@@ -127,14 +127,13 @@ class MainActivity : ComponentActivity() {
 	 */
 	private fun startVoiceInput(index: Int) {
 		ensureMicThen {
-			voiceRecognizer?.destroy()
+			releaseVoiceRecognizer()
 			voiceRecognizer = BulkVoiceRecognizer(
 				context = this,
 				splitOnPause = false,                       // 單段模式：不切段
 				onSegment = { },                            // 單段不需逐段回呼
 				onDone = { all ->
-					voiceRecognizer?.destroy()
-					voiceRecognizer = null
+					releaseVoiceRecognizer()
 					val text = all.firstOrNull().orEmpty()
 					if (text.isNotBlank()) {
 						onVoiceResult?.invoke(index, text)
@@ -143,8 +142,7 @@ class MainActivity : ComponentActivity() {
 					}
 				},
 				onError = { _ ->
-					voiceRecognizer?.destroy()
-					voiceRecognizer = null
+					releaseVoiceRecognizer()
 					Toast.makeText(this, R.string.voice_unavailable, Toast.LENGTH_SHORT).show()
 				},
 				onReady = {
@@ -162,14 +160,13 @@ class MainActivity : ComponentActivity() {
 
 	/** 權限確認後真正建立辨識器並開始；辨識結果整組透過 onBulkVoiceResult 回傳給 Compose。 */
 	private fun beginBulkVoiceInput() {
-		voiceRecognizer?.destroy()
+		releaseVoiceRecognizer()
 		val segments = mutableListOf<String>()
 		voiceRecognizer = BulkVoiceRecognizer(
 			context = this,
 			onSegment = { text -> segments.add(text) },
 			onDone = { all ->
-				voiceRecognizer?.destroy()
-				voiceRecognizer = null
+				releaseVoiceRecognizer()
 				if (all.isNotEmpty()) {
 					onBulkVoiceResult?.invoke(all)
 				} else {
@@ -177,8 +174,7 @@ class MainActivity : ComponentActivity() {
 				}
 			},
 			onError = { _ ->
-				voiceRecognizer?.destroy()
-				voiceRecognizer = null
+				releaseVoiceRecognizer()
 				// 若中途已切出一些段落，仍套用；否則提示失敗
 				if (segments.isNotEmpty()) {
 					onBulkVoiceResult?.invoke(segments.toList())
@@ -194,8 +190,17 @@ class MainActivity : ComponentActivity() {
 	}
 
 	override fun onDestroy() {
-		voiceRecognizer?.destroy()
-		voiceRecognizer = null
+		releaseVoiceRecognizer()
 		super.onDestroy()
+	}
+
+	/**
+	 * 釋放語音辨識器。先清掉欄位再 destroy：辨識引擎可能在 destroy 當下同步回呼 onError，
+	 * 回呼裡又會呼叫這裡，欄位還在就會重入（1.0.6 的 StackOverflowError 閃退）。
+	 */
+	private fun releaseVoiceRecognizer() {
+		val r = voiceRecognizer ?: return
+		voiceRecognizer = null
+		r.destroy()
 	}
 }

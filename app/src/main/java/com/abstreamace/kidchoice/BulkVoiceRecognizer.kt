@@ -93,11 +93,13 @@ class BulkVoiceRecognizer(
 	/** 釋放資源（離開畫面或取消時呼叫） */
 	fun destroy() {
 		cancelPendingCheck()
-		recognizer?.let {
-			it.setRecognitionListener(null)
-			it.destroy()
-		}
+		// 先清掉參照再呼叫 SpeechRecognizer.destroy：setRecognitionListener(null) 不是立刻生效，
+		// 有些辨識引擎在 destroy 當下就同步回呼 onError；若參照還在，呼叫端在 onError 裡再呼叫
+		// destroy 就會無限遞迴（1.0.6 的 StackOverflowError 閃退）。之後的回呼由 listener 開頭的檢查略過。
+		val r = recognizer ?: return
 		recognizer = null
+		r.setRecognitionListener(null)
+		r.destroy()
 	}
 
 	private fun reset() {
@@ -143,6 +145,7 @@ class BulkVoiceRecognizer(
 		}
 
 		override fun onPartialResults(partialResults: Bundle?) {
+			if (recognizer == null) return // 已 destroy
 			val text = partialResults
 				?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
 				?.firstOrNull()
@@ -156,6 +159,7 @@ class BulkVoiceRecognizer(
 		}
 
 		override fun onResults(results: Bundle?) {
+			if (recognizer == null) return // 已 destroy
 			cancelPendingCheck()
 			val text = results
 				?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -168,6 +172,7 @@ class BulkVoiceRecognizer(
 		}
 
 		override fun onError(error: Int) {
+			if (recognizer == null) return // 已 destroy（含 destroy 當下同步回呼的 ERROR_CLIENT）
 			cancelPendingCheck()
 			// 沒有任何結果的逾時／無語音，當成「結束但無內容」較友善；其餘回報錯誤
 			if (error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT && segments.isNotEmpty()) {
