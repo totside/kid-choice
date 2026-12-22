@@ -28,8 +28,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -90,6 +93,8 @@ fun SetupScreen(
 	repository: OptionRepository,
 	onStartVoice: (index: Int) -> Unit,
 	onStartBulkVoice: () -> Unit,
+	updateAvailable: Boolean,
+	onUpdateClick: () -> Unit,
 	onApplyGroup: (List<String>, OptionSource) -> Unit,
 	onStart: (List<String>) -> Unit
 ) {
@@ -156,6 +161,8 @@ fun SetupScreen(
 					onAddToFavoritesChange = { addToFavorites = it },
 					onStartVoice = onStartVoice,
 					onStartBulkVoice = onStartBulkVoice,
+					updateAvailable = updateAvailable,
+					onUpdateClick = onUpdateClick,
 					onImeDone = submit,
 					onStart = submit
 				)
@@ -175,10 +182,15 @@ fun SetupScreen(
 /**
  * 「一口氣唸全部」按鈕 + 右側問號圖示。用法說明放在問號的 tooltip（點按或長按顯示），
  * 不再以常駐文字佔版面。
+ * 有新版時最右邊多一個帶紅點的更新圖示，按了開更新對話框（設定畫面沒有其他固定位置可放）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun BulkVoiceRow(onStartBulkVoice: () -> Unit) {
+private fun BulkVoiceRow(
+	onStartBulkVoice: () -> Unit,
+	updateAvailable: Boolean,
+	onUpdateClick: () -> Unit,
+) {
 	val context = LocalContext.current
 	val tooltipState = rememberTooltipState()
 	val scope = rememberCoroutineScope()
@@ -201,6 +213,16 @@ private fun BulkVoiceRow(onStartBulkVoice: () -> Unit) {
 					imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
 					contentDescription = context.getString(R.string.hint_bulk_voice)
 				)
+			}
+		}
+		if (updateAvailable) {
+			IconButton(onClick = onUpdateClick) {
+				BadgedBox(badge = { Badge() }) {
+					Icon(
+						imageVector = Icons.Filled.SystemUpdate,
+						contentDescription = context.getString(R.string.btn_update)
+					)
+				}
 			}
 		}
 	}
@@ -236,6 +258,8 @@ private fun ManualInputTab(
 	onAddToFavoritesChange: (Boolean) -> Unit,
 	onStartVoice: (index: Int) -> Unit,
 	onStartBulkVoice: () -> Unit,
+	updateAvailable: Boolean,
+	onUpdateClick: () -> Unit,
 	onImeDone: () -> Unit,
 	onStart: () -> Unit
 ) {
@@ -261,7 +285,11 @@ private fun ManualInputTab(
 		) {
 		// 一口氣唸全部：整段語音、用停頓分隔各選項，辨識完整組取代下方欄位。
 		// 用法說明改放在右側問號圖示的 tooltip，不再常駐佔版面。
-		BulkVoiceRow(onStartBulkVoice = onStartBulkVoice)
+		BulkVoiceRow(
+			onStartBulkVoice = onStartBulkVoice,
+			updateAvailable = updateAvailable,
+			onUpdateClick = onUpdateClick,
+		)
 		Spacer(Modifier.height(16.dp))
 
 		// 各選項輸入列

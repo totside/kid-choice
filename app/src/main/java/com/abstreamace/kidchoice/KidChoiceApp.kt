@@ -8,14 +8,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,7 +32,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.abstreamace.kidchoice.analytics.Analytics
 import com.abstreamace.kidchoice.analytics.ExitReporter
 import com.abstreamace.kidchoice.analytics.OptionSource
@@ -120,13 +129,18 @@ fun KidChoiceApp(
 			}
 			val scope = rememberCoroutineScope()
 
-			// 更新檢查：啟動時查一次（24 小時最多連線一次），有新版就在設定畫面跳提示（24 小時最多一次）
+			// 更新檢查：啟動時查一次（24 小時最多連線一次）。有新版時設定畫面「一口氣唸全部」右邊出現更新圖示（紅點），
+			// 按了開更新對話框；啟動時也會自動跳同一個對話框（24 小時最多一次）。
 			val updateChecker = remember { UpdateChecker(context) }
 			var updateInfo by remember { mutableStateOf<UpdateChecker.UpdateInfo?>(null) }
+			var showUpdateDialog by remember { mutableStateOf(false) }
 			LaunchedEffect(Unit) {
+				// 已經裝好新版時，查狀態會順便刪掉之前下載的 APK
+				withContext(Dispatchers.IO) { UpdateDownloader.status(context) }
 				val info = updateChecker.check() ?: return@LaunchedEffect
 				if (info.fresh) Analytics.logUpdateAvailable(info.latestVersion, info.currentVersion)
-				if (updateChecker.shouldPrompt()) updateInfo = info
+				updateInfo = info
+				if (updateChecker.shouldPrompt()) showUpdateDialog = true
 			}
 
 			// 匿名使用數據用的統計（只記數量與方式，不記文字）：
@@ -197,6 +211,8 @@ fun KidChoiceApp(
 					repository = repository,
 					onStartVoice = onStartVoice,
 					onStartBulkVoice = onStartBulkVoice,
+					updateAvailable = updateInfo != null,
+					onUpdateClick = { showUpdateDialog = true },
 					onApplyGroup = { group, source ->
 						// 整組取代手動輸入的內容
 						options.clear()
@@ -254,27 +270,28 @@ fun KidChoiceApp(
 				)
 			}
 
-			// 有新版的提示：只在設定畫面（大人在操作）、且沒有其他對話框時顯示
+			// 更新對話框：只在設定畫面（大人在操作）、且沒有其他對話框時顯示
 			val update = updateInfo
-			if (update != null && screen == Screen.SETUP && pendingHintConfirm == null) {
+			if (update != null && showUpdateDialog && screen == Screen.SETUP && pendingHintConfirm == null) {
 				UpdateDialog(
 					info = update,
 					onDownload = {
 						Analytics.logUpdateDownloadTap(update.latestVersion, update.currentVersion)
-						updateChecker.markPrompted()
-						updateInfo = null
-						// 用系統的 DownloadManager 下載（不經過 Chrome，見 UpdateDownloader 的說明）
-						val message = when (UpdateDownloader.start(context, update.latestVersion)) {
-							UpdateDownloader.Result.STARTED -> R.string.toast_update_downloading
-							UpdateDownloader.Result.ALREADY_RUNNING -> R.string.toast_update_already_downloading
-							UpdateDownloader.Result.BROWSER -> null
-							UpdateDownloader.Result.FAILED -> R.string.toast_no_browser
+						// 用系統的 DownloadManager 下載（不經過 Chrome，見 UpdateDownloader 的說明）；
+						// 開始後對話框留著顯示進度，下載完成時自動開安裝畫面
+						when (UpdateDownloader.start(context, update.latestVersion)) {
+							UpdateDownloader.Result.STARTED,
+							UpdateDownloader.Result.ALREADY_RUNNING -> Unit
+							UpdateDownloader.Result.BROWSER -> showUpdateDialog = false
+							UpdateDownloader.Result.FAILED -> {
+								Toast.makeText(context, R.string.toast_no_browser, Toast.LENGTH_LONG).show()
+								showUpdateDialog = false
+							}
 						}
-						if (message != null) Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 					},
-					onLater = {
+					onDismiss = {
 						updateChecker.markPrompted()
-						updateInfo = null
+						showUpdateDialog = false
 					}
 				)
 			}
@@ -282,27 +299,115 @@ fun KidChoiceApp(
 	}
 }
 
-/** 有新版本的提示對話框：「下載新版」用 DownloadManager 下載 APK，「稍後再說」24 小時內不再跳。 */
+/**
+ * 更新對話框：「下載新版」用 DownloadManager 下載 APK，對話框顯示進度；下載完成後按鈕變成「安裝新版」。
+ * 在對話框裡按下載、下載完時對話框還開著（App 在前景）的話，直接開啟安裝畫面。
+ * 「稍後再說」關閉後 24 小時內不再自動跳（設定畫面的更新圖示隨時可以再打開）。
+ */
 @Composable
 private fun UpdateDialog(
 	info: UpdateChecker.UpdateInfo,
 	onDownload: () -> Unit,
-	onLater: () -> Unit,
+	onDismiss: () -> Unit,
 ) {
 	val context = LocalContext.current
+	var status by remember { mutableStateOf<UpdateDownloader.Status?>(null) }
+	// 在這個對話框按了下載、還沒自動開過安裝畫面
+	var autoInstall by remember { mutableStateOf(false) }
+	// 每次回到前景就重新查一次狀態（從通知列、安裝畫面回來）
+	val lifecycle = LocalLifecycleOwner.current.lifecycle
+	var resumed by remember { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+	DisposableEffect(lifecycle) {
+		val observer = LifecycleEventObserver { _, _ ->
+			resumed = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+		}
+		lifecycle.addObserver(observer)
+		onDispose { lifecycle.removeObserver(observer) }
+	}
+
+	val install: () -> Unit = {
+		when (UpdateDownloader.install(context)) {
+			UpdateDownloader.InstallResult.OPENED -> Unit
+			UpdateDownloader.InstallResult.MISSING -> {
+				status = null
+				Toast.makeText(context, R.string.toast_update_install_missing, Toast.LENGTH_LONG).show()
+			}
+			UpdateDownloader.InstallResult.FAILED ->
+				Toast.makeText(context, R.string.toast_update_install_failed, Toast.LENGTH_LONG).show()
+		}
+	}
+
+	// 查下載狀態：下載中每秒查一次；下載的不是目前的最新版（之後又出了新版）就當作沒下載
+	LaunchedEffect(resumed, autoInstall) {
+		if (!resumed) return@LaunchedEffect
+		var previous: UpdateDownloader.State? = null
+		while (true) {
+			val s = withContext(Dispatchers.IO) { UpdateDownloader.status(context) }
+				.takeIf { it.version == info.latestVersion }
+			status = s
+			val state = s?.state ?: UpdateDownloader.State.NONE
+			if (previous == UpdateDownloader.State.RUNNING && state == UpdateDownloader.State.DONE && autoInstall) {
+				autoInstall = false
+				install()
+			}
+			previous = state
+			if (state != UpdateDownloader.State.RUNNING) break
+			delay(1000)
+		}
+	}
+
+	val state = status?.state ?: UpdateDownloader.State.NONE
 	AlertDialog(
-		onDismissRequest = onLater,
+		onDismissRequest = onDismiss,
 		title = { Text(context.getString(R.string.dialog_update_title)) },
 		text = {
-			Text(context.getString(R.string.dialog_update_message, info.latestVersion, info.currentVersion))
+			Column {
+				Text(context.getString(R.string.dialog_update_message, info.latestVersion, info.currentVersion))
+				when (state) {
+					UpdateDownloader.State.RUNNING -> {
+						Spacer(Modifier.height(16.dp))
+						val progress = status?.progress
+						if (progress == null) {
+							LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+						} else {
+							LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+						}
+					}
+					UpdateDownloader.State.FAILED -> {
+						Spacer(Modifier.height(16.dp))
+						Text(
+							context.getString(R.string.dialog_update_failed),
+							color = MaterialTheme.colorScheme.error
+						)
+					}
+					else -> Unit
+				}
+			}
 		},
 		confirmButton = {
-			TextButton(onClick = onDownload) {
-				Text(context.getString(R.string.dialog_update_download))
+			when (state) {
+				UpdateDownloader.State.RUNNING -> {
+					val progress = status?.progress
+					TextButton(onClick = {}, enabled = false) {
+						Text(
+							if (progress == null) context.getString(R.string.dialog_update_downloading)
+							else context.getString(R.string.dialog_update_downloading_percent, (progress * 100).toInt())
+						)
+					}
+				}
+				UpdateDownloader.State.DONE -> TextButton(onClick = install) {
+					Text(context.getString(R.string.dialog_update_install))
+				}
+				else -> TextButton(onClick = {
+					onDownload()
+					autoInstall = true
+				}) {
+					Text(context.getString(R.string.dialog_update_download))
+				}
 			}
 		},
 		dismissButton = {
-			TextButton(onClick = onLater) {
+			TextButton(onClick = onDismiss) {
 				Text(context.getString(R.string.dialog_update_later))
 			}
 		}

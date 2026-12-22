@@ -42,8 +42,8 @@ android {
 		minSdk = 24
 		targetSdk = 37
 		// 每次發布都要遞增 versionCode（否則已安裝的使用者無法更新）；發布流程見 tools/release.ps1
-		versionCode = 8
-		versionName = "1.0.7"
+		versionCode = 9
+		versionName = "1.0.8"
 
 		ndk {
 			// fork 的 sherpa .so 目前只 build 了 arm64-v8a。
@@ -93,6 +93,15 @@ android {
 
 	buildFeatures {
 		compose = true
+	}
+}
+
+// 測試更新流程用：`gradlew assembleDebug -PtestVersionName=1.0.0` 讓 debug 版假裝是舊版，啟動時就會查到新版。
+// 只影響 debug；release 一律用 defaultConfig 的 versionName（tools/release.ps1 也是讀那一行）。
+androidComponents {
+	onVariants(selector().withBuildType("debug")) { variant ->
+		val testVersionName = project.findProperty("testVersionName") as String? ?: return@onVariants
+		variant.outputs.forEach { it.versionName.set(testVersionName) }
 	}
 }
 

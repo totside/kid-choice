@@ -12,8 +12,8 @@ import java.net.URL
  * 更新檢查（2026-12-01）。
  *
  * Android 版是從 GitHub Release 下載 APK 安裝的，不會自動更新，所以啟動時查一下有沒有新版，
- * 有的話在設定畫面提示家長，按下按鈕用系統的 DownloadManager 下載新的 APK（見 [UpdateDownloader]），
- * 家長點下載完成的通知安裝（App 不需要安裝權限）。
+ * 有的話在設定畫面顯示更新圖示（紅點）並自動跳一次更新對話框，按下按鈕用系統的 DownloadManager 下載新的 APK
+ * （見 [UpdateDownloader]），下載完成後由 App 開啟安裝畫面（需要 `REQUEST_INSTALL_PACKAGES`）。
  *
  * - 來源：GitHub API 的 `releases/latest`（只會回傳正式版，不含草稿與 pre-release），
  *   tag 格式是 `vX.Y.Z`（由 tools/release.ps1 建立）。
